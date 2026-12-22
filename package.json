@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test test/",
+    "test": "node --test test/games.test.mjs",
     "icons": "node tools/make-icons.mjs",
     "serve": "node tools/serve.mjs"
   }
