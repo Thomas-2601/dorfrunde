@@ -1,9 +1,12 @@
 // Raum = Wahrheit des Spiels. Läuft NUR auf dem Host-Handy (oder im Offline-Modus).
 // Kein DOM, kein Netz -> in Node testbar.
-import { getGame } from './games/index.js';
+import { GAMES, getGame } from './games/index.js';
 import { shuffle, pick, rnd, uid, unitText } from './util.js';
 
-export const DEFAULT_SETTINGS = { unit: 'Schluck', level: 2 };
+export const DEFAULT_SETTINGS = { unit: 'Schluck', level: 2, intensity: 1 };
+/** Härte-Faktor auf Mengen anwenden (0 bleibt 0, sonst mindestens 1) */
+export const scaleN = (n, k = 1) => (n <= 0 ? 0 : Math.max(1, Math.round(n * k)));
+export const INTENSITIES = [[0.5, '😇 Zahm'], [1, '🍺 Normal'], [2, '🔥 Hart'], [3, '☠️ Wahnsinn']];
 export const MAX_PLAYERS = 16;
 
 export class Room {
@@ -18,6 +21,7 @@ export class Room {
     this.opts = {};
     this.gp = []; // Spieler-IDs, die beim Start des Spiels dabei waren
     this.run = 0;
+    this.mix = null; // {queue:[ids], i}
     this.seq = 0;
     this._subs = new Set();
     this._timers = new Set();
@@ -81,34 +85,75 @@ export class Room {
   }
 
   // ---- Spiele ----
-  activePlayers(game) {
-    return this.players.filter((p) => p.online && (game.phones !== 'required' || p.phone));
+  /** Alle Spieler ohne Handy dürfen mit, wenn das Spiel Hotseat/nacheinander kann. */
+  _allLocal(game, opts = {}) {
+    if (game.hotseat) return true;
+    if (!game.seq) return false;
+    const mode = opts.mode ?? (game.settings || []).find((x) => x.key === 'mode')?.def;
+    return mode === 'seq' || (mode === 'auto' && this.players.some((p) => !p.phone));
   }
-  canStart(id) {
+  activePlayers(game, opts = {}) {
+    const local = this._allLocal(game, opts);
+    return this.players.filter((p) => p.online && (game.phones !== 'required' || p.phone || local));
+  }
+  canStart(id, opts = {}) {
     const g = getGame(id);
     if (!g) return { ok: false, reason: 'Unbekanntes Spiel' };
-    const n = this.activePlayers(g).length;
+    const n = this.activePlayers(g, opts).length;
     if (n < g.min) {
-      const why = g.phones === 'required' ? `Mindestens ${g.min} Spieler mit eigenem Handy nötig` : `Mindestens ${g.min} Spieler nötig`;
+      const why = g.phones === 'required' && !this._allLocal(g, opts) ? `Mindestens ${g.min} Spieler mit eigenem Handy nötig` : `Mindestens ${g.min} Spieler nötig`;
       return { ok: false, reason: why };
     }
     if (g.max && n > g.max) return { ok: false, reason: `Höchstens ${g.max} Spieler` };
     return { ok: true, n };
   }
   startGame(id, opts = {}) {
-    const chk = this.canStart(id);
-    if (!chk.ok) return chk;
     const g = getGame(id);
+    if (!g) return { ok: false, reason: 'Unbekanntes Spiel' };
+    const full = { ...Object.fromEntries((g.settings || []).map((x) => [x.key, x.def])), ...opts };
+    const chk = this.canStart(id, full);
+    if (!chk.ok) return chk;
     this._clearTimers();
     this.gameId = id;
     this.run++;
-    this.opts = { ...Object.fromEntries((g.settings || []).map((s) => [s.key, s.def])), ...opts };
-    this.gp = this.activePlayers(g).map((p) => p.id);
+    this.opts = full;
+    this.gp = this.activePlayers(g, full).map((p) => p.id);
     this.gs = g.init(this._ctx());
     this.emit();
     return { ok: true };
   }
+  /** Zufälliges startbares Spiel (optional nur aus ids) */
+  randomGame(ids = null) {
+    const c = GAMES.filter((g) => (!ids || ids.includes(g.id)) && g.id !== this.gameId && this.canStart(g.id).ok);
+    return c.length ? pick(c).id : null;
+  }
+  startMix(count = 5) {
+    const c = shuffle(GAMES.filter((g) => g.mixable !== false && this.canStart(g.id).ok).map((g) => g.id)).slice(0, count);
+    if (!c.length) return { ok: false, reason: 'Kein Spiel passt zur Spielerzahl' };
+    this.mix = { queue: c, i: 0 };
+    return this.nextMix();
+  }
+  nextMix() {
+    if (!this.mix) return { ok: false };
+    if (this.mix.i >= this.mix.queue.length) { this.stopGame(); return { ok: true, done: true }; }
+    const id = this.mix.queue[this.mix.i++];
+    const g = getGame(id);
+    const opts = Object.fromEntries((g.settings || []).filter((x) => x.key === 'rounds').map((x) => [x.key, x.options[0].v]));
+    const r = this.startGame(id, opts);
+    return r.ok ? r : this.nextMix(); // nicht startbar -> überspringen
+  }
+  /** Spieler, deren geheime Eingabe gerade gebraucht wird (für Ein-Handy-Weitergabe) */
+  pendingIds() {
+    const g = this.gameId && getGame(this.gameId);
+    if (!g?.pending) return [];
+    try { return g.pending(this.gs, this._ctx()) || []; } catch { return []; }
+  }
+  /** Gibt es Spieler ohne Handy im laufenden Spiel? */
+  hasLocal() {
+    return this.gp.some((id) => this.players.find((p) => p.id === id && !p.phone));
+  }
   stopGame() {
+    this.mix = null;
     this._clearTimers();
     this.gameId = null;
     this.gs = null;
@@ -147,9 +192,11 @@ export class Room {
       isHost: (id) => id === room.hostId,
       online: (id) => !!room.players.find((p) => p.id === id && p.online),
       name: (id) => room.players.find((p) => p.id === id)?.name ?? '?',
-      u: (n) => unitText(n, room.settings.unit),
+      k: room.settings.intensity || 1,
+      n: (n) => scaleN(n, room.settings.intensity || 1),
+      u: (n) => unitText(scaleN(n, room.settings.intensity || 1), room.settings.unit),
       drink(id, n = 1) {
-        room.sips[id] = (room.sips[id] || 0) + n;
+        room.sips[id] = (room.sips[id] || 0) + scaleN(n, room.settings.intensity || 1);
       },
       after(ms, name, data = {}) {
         const run = room.run;
@@ -171,7 +218,7 @@ export class Room {
       JSON.stringify({
         seq: this.seq, code: this.code, hostId: this.hostId, settings: this.settings,
         players: this.players, sips: this.sips, gameId: this.gameId, run: this.run,
-        opts: this.opts, gp: this.gp, gs,
+        opts: this.opts, gp: this.gp, mix: this.mix ? { i: this.mix.i, n: this.mix.queue.length } : null, gs,
       })
     );
   }

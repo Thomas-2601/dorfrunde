@@ -29,7 +29,8 @@ export default {
   emoji: '👉',
   color: '#22c55e',
   tagline: 'Alle stimmen heimlich ab – die meisten Stimmen trinken.',
-  phones: 'required',
+  phones: 'optional',
+  hotseat: true,
   min: 3,
   max: 16,
   rules: [
@@ -54,6 +55,7 @@ export default {
       if (Object.keys(gs.votes).length) reveal(gs, ctx);
     } else if (a.type === 'next' && gs.phase === 'result' && ctx.isHost(a.from)) nextQ(gs);
   },
+  pending: (gs) => (gs.phase === 'vote' ? gs.ids.filter((id) => !(id in gs.votes)) : []),
   pub(gs) {
     if (gs.phase !== 'vote') return gs;
     return { ...gs, deck: [], votes: Object.fromEntries(Object.keys(gs.votes).map((k) => [k, 1])) };
@@ -64,7 +66,7 @@ export default {
     if (gs.phase === 'result') {
       const { counts, drinks } = gs.res;
       const rows = [...gs.ids].sort((a, b) => (counts[b] || 0) - (counts[a] || 0)).map((id) =>
-        `<li class="${drinks[id] ? 'bad' : ''}"><span>${esc(ui.name(id))}</span><span>${counts[id] || 0} Stimme(n)${drinks[id] ? ` <b class="drink">trinkt ${drinks[id]}</b>` : ''}</span></li>`).join('');
+        `<li class="${drinks[id] ? 'bad' : ''}"><span>${esc(ui.name(id))}</span><span>${counts[id] || 0} Stimme(n)${drinks[id] ? ` <b class="drink">trinkt ${ui.n(drinks[id])}</b>` : ''}</span></li>`).join('');
       return `<div class="card-stage">${head}<ul class="rank">${rows}</ul>${ui.isHost ? '<button class="btn big" data-act="next">Nächste Frage</button>' : '<p class="muted">Warte auf den Host …</p>'}</div>`;
     }
     const voted = Object.keys(gs.votes).length;

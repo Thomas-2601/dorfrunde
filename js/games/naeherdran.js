@@ -49,7 +49,8 @@ export default {
   emoji: '🎯',
   color: '#0ea5e9',
   tagline: 'Alle schätzen eine Zahl – wer am weitesten daneben liegt, trinkt.',
-  phones: 'required',
+  phones: 'optional',
+  hotseat: true,
   min: 2,
   max: 16,
   rules: [
@@ -76,6 +77,7 @@ export default {
       else load(gs);
     }
   },
+  pending: (gs) => (gs.phase === 'guess' ? gs.ids.filter((id) => !(id in gs.guesses)) : []),
   pub(gs) {
     if (gs.phase !== 'guess') return { ...gs, deck: [] };
     return { ...gs, deck: [], ans: null, guesses: Object.fromEntries(Object.keys(gs.guesses).map((k) => [k, 1])) };
@@ -87,8 +89,8 @@ export default {
     if (gs.phase === 'result') {
       const r = gs.res;
       const fmt = (n) => `${n}${gs.unit ? ' ' + gs.unit : ''}`;
-      const list = [...r.ok.map((id, i) => `<li class="${i === 0 ? 'good' : r.drinks[id] ? 'bad' : ''}"><span>${i === 0 ? '🎯 ' : ''}${esc(ui.name(id))}</span><span>${fmt(r.guesses[id])}${r.drinks[id] ? ` <b class="drink">+${r.drinks[id]}</b>` : ''}</span></li>`),
-        ...r.miss.map((id) => `<li class="bad"><span>💤 ${esc(ui.name(id))}</span><span>nichts <b class="drink">+2</b></span></li>`)];
+      const list = [...r.ok.map((id, i) => `<li class="${i === 0 ? 'good' : r.drinks[id] ? 'bad' : ''}"><span>${i === 0 ? '🎯 ' : ''}${esc(ui.name(id))}</span><span>${fmt(r.guesses[id])}${r.drinks[id] ? ` <b class="drink">+${ui.n(r.drinks[id])}</b>` : ''}</span></li>`),
+        ...r.miss.map((id) => `<li class="bad"><span>💤 ${esc(ui.name(id))}</span><span>nichts <b class="drink">+${ui.n(2)}</b></span></li>`)];
       return `<div class="card-stage">${head}<h3>Richtig: ${fmt(gs.ans)}</h3>${rows(list)}<p class="muted">${r.winner ? `${esc(ui.name(r.winner))} verteilt ${ui.u(2)}.` : ''}</p>${nextBtn(ui, gs.round >= gs.rounds ? 'Fertig' : 'Nächste Frage')}</div>`;
     }
     const n = Object.keys(gs.guesses).length;

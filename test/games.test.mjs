@@ -127,7 +127,8 @@ test('Wahrheit oder Pflicht: Ablauf', () => {
 
 test('Raum: Phone-Spiele ignorieren Spieler ohne Handy; Wiederverbinden behält ID', () => {
   const { room } = mk(3, true);
-  assert.equal(room.canStart('ampel').ok, false);
+  assert.equal(room.canStart('ampel', { mode: 'par' }).ok, false);
+  assert.equal(room.canStart('ampel').ok, true); // automatisch: nacheinander am Host-Handy
   const p = room.joinPhone({ name: 'Anna' });
   room.setOnline(p.id, false);
   assert.equal(room.joinPhone({ id: p.id, name: 'egal' }).id, p.id);
@@ -163,8 +164,10 @@ test('Dorf-Mafia: Rollen geheim, Nacht, Abstimmung, Sieg', () => {
   room.dispatch(sher, { type: 'inspect', to: maf });
   assert.equal(room.snapshot(sher).gs.inspections[0].mafia, true);
   assert.equal(room.snapshot(vill[1]).gs.inspections.length, 0);
-  assert.equal(gs.phase, 'night'); // Mindestdauer noch nicht um
-  fire(); // nightmin
+  assert.equal(gs.phase, 'night'); // Sheriff und Dorfbewohner fehlen noch
+  assert.deepEqual(room.pendingIds().sort(), [sher, ...vill].sort());
+  room.dispatch(sher, { type: 'ack' });
+  vill.forEach((v) => room.dispatch(v, { type: 'ack' }));
   assert.equal(gs.phase, 'dawn');
   assert.equal(gs.last.saved, true);
   assert.equal(gs.alive[vill[0]], true);
@@ -186,7 +189,7 @@ test('Dorf-Mafia: Mafia gewinnt bei Gleichstand der Köpfe', () => {
   const vill = ids.filter((i) => i !== maf);
   ids.forEach((i) => room.dispatch(i, { type: 'ready' }));
   room.dispatch(maf, { type: 'kill', to: vill[0] });
-  fire();
+  vill.forEach((v) => room.dispatch(v, { type: 'ack' }));
   assert.equal(gs.alive[vill[0]], false);
   room.dispatch(room.hostId, { type: 'next' });
   for (const i of [maf, vill[1], vill[2]]) room.dispatch(i, { type: 'vote', to: i === maf ? vill[1] : 'none' });
@@ -277,4 +280,151 @@ test('Roulette, Bingo, Hausregeln laufen', () => {
   room.startGame('hausregeln');
   for (let i = 0; i < 9; i++) room.dispatch(room.hostId, { type: 'new' });
   assert.equal(room.gs.active.length, 6);
+});
+
+test('Ampel nacheinander (ein Handy): Spieler einzeln, Ergebnis am Rundenende', () => {
+  const { room, fire, queue } = mk(3, true); // 2 Spieler ohne Handy -> automatisch nacheinander
+  room.startGame('ampel', { rounds: 1 });
+  const gs = room.gs;
+  assert.equal(gs.mode, 'seq');
+  assert.equal(gs.phase, 'intro');
+  const [h, a, b] = room.players.map((p) => p.id);
+  const turn = (ms) => {
+    room.dispatch(h, { type: 'start' });
+    while (gs.phase !== 'go' && queue.length) fire(); // alte, ungültige Timer laufen wirkungslos mit
+    assert.equal(gs.phase, 'go');
+    room.dispatch(h, { type: 'tap', ms });
+  };
+  turn(300);
+  assert.equal(gs.phase, 'intro');
+  assert.equal(gs.cur, 1);
+  turn(200);
+  // Dritter: zu früh tippen
+  room.dispatch(h, { type: 'start' });
+  while (gs.phase !== 'wait' && queue.length) fire();
+  room.dispatch(h, { type: 'tap', ms: 0 });
+  assert.equal(gs.phase, 'result');
+  assert.equal(gs.res.winner, a);
+  assert.deepEqual(gs.res.early, [b]);
+});
+
+test('Hotseat: pending zeigt, wer geheim eingeben muss; Handy-Spieler und Lokale gemischt', () => {
+  const { room } = mk(3, true);
+  room.startGame('mehrheit');
+  assert.equal(room.pendingIds().length, 3);
+  assert.equal(room.hasLocal(), true);
+  const [h, a, b] = room.players.map((p) => p.id);
+  room.dispatch(a, { type: 'pick', c: 0 });
+  assert.deepEqual(room.pendingIds().sort(), [h, b].sort());
+});
+
+test('Schluck-Härte skaliert Strafen, Mix läuft durch', () => {
+  const { room } = mk(3);
+  room.setSettings({ intensity: 2 });
+  room.startGame('mehrheit');
+  const [a, b, c] = room.players.map((p) => p.id);
+  room.dispatch(a, { type: 'pick', c: 0 });
+  room.dispatch(b, { type: 'pick', c: 0 });
+  room.dispatch(c, { type: 'pick', c: 1 });
+  assert.equal(room.sips[c], 2);
+  room.setSettings({ intensity: 0.5 });
+  assert.equal(room.snapshot().settings.intensity, 0.5);
+  const r = room.startMix(3);
+  assert.ok(r.ok);
+  assert.equal(room.snapshot().mix.n, 3);
+  room.nextMix(); room.nextMix();
+  const last = room.nextMix();
+  assert.ok(last.done);
+  assert.equal(room.gameId, null);
+  assert.ok(room.randomGame());
+});
+
+test('Busfahrer, Schnick, Quiz, Activity laufen', () => {
+  let { room } = mk(3, true);
+  room.startGame('busfahrer');
+  const h = room.hostId;
+  for (let i = 0; i < 60 && room.gs.phase !== 'end'; i++) {
+    if (room.gs.phase === 'ask') room.dispatch(h, { type: 'ans', v: room.gs.q === 0 ? 'red' : room.gs.q === 1 ? 'hi' : room.gs.q === 2 ? 'in' : 1 });
+    else room.dispatch(h, { type: 'next' });
+  }
+  assert.equal(room.gs.phase, 'end');
+  ({ room } = mk(3));
+  room.startGame('schnick', { rounds: 1 });
+  const [x, y] = room.gs.pair;
+  room.dispatch(x, { type: 'pick', v: 'r' });
+  assert.equal(room.snapshot(y).gs.picks[x], 1);
+  room.dispatch(y, { type: 'pick', v: 's' });
+  assert.equal(room.gs.res.winner, x);
+  assert.equal(room.sips[y], 2);
+  ({ room } = mk(2));
+  room.startGame('quiz', { rounds: 1 });
+  const [p, q] = room.players.map((z) => z.id);
+  assert.equal(room.snapshot(p).gs.correct, -1);
+  const ok = room.gs.correct;
+  room.dispatch(p, { type: 'answer', v: ok });
+  room.dispatch(q, { type: 'answer', v: (ok + 1) % 4 });
+  assert.equal(room.sips[q], 1);
+  ({ room } = mk(3, true));
+  room.startGame('activity');
+  const cur = room.gs.ids[room.gs.turn];
+  room.dispatch(room.hostId, { type: 'start' });
+  assert.equal(room.snapshot(cur).gs.word !== null, true);
+  const other = room.gs.ids.find((i) => i !== cur);
+  assert.equal(room.snapshot(other).gs.word, null);
+  room.dispatch(room.hostId, { type: 'got' });
+  assert.equal(room.gs.scores[cur], 1);
+});
+
+test('Mäxchen: Würfel bleiben geheim, Zweifel wird gewertet', () => {
+  const { room } = mk(3);
+  room.startGame('maexchen', { rounds: 1 });
+  const gs = room.gs;
+  const a = gs.ids[gs.actor];
+  room.dispatch(a, { type: 'roll' });
+  assert.ok(room.snapshot(a).gs.dice);
+  const other = gs.ids.find((i) => i !== a);
+  assert.equal(room.snapshot(other).gs.dice, null);
+  room.dispatch(a, { type: 'say', v: 1000 }); // Mäxchen behaupten
+  const next = gs.ids[gs.actor];
+  assert.notEqual(next, a);
+  room.dispatch(next, { type: 'believe' }); // bei Mäxchen verboten
+  assert.equal(gs.phase, 'decide');
+  room.dispatch(next, { type: 'doubt' });
+  assert.equal(gs.phase, 'reveal');
+  const real = gs.dice;
+  const isMax = (real[0] === 2 && real[1] === 1) || (real[0] === 1 && real[1] === 2);
+  assert.equal(gs.res.loser, isMax ? next : a);
+  assert.equal(room.sips[gs.res.loser], 2);
+});
+
+test('Lügner und Merk-Meister und Song-Raten', () => {
+  let { room, fire } = mk(4);
+  room.startGame('luegner', { rounds: 1 });
+  const sp = room.gs.speaker;
+  room.dispatch(sp, { type: 'choose', truth: false });
+  assert.equal(room.snapshot(room.gs.ids.find((i) => i !== sp)).gs.truth, null);
+  room.dispatch(sp, { type: 'told' });
+  for (const v of room.gs.ids.filter((i) => i !== sp)) room.dispatch(v, { type: 'vote', believe: true });
+  assert.equal(room.gs.res.outcome, 'fooled');
+  assert.equal(room.sips[room.gs.ids.find((i) => i !== sp)], 1);
+  ({ room, fire } = mk(2, true));
+  room.startGame('simon');
+  room.dispatch(room.hostId, { type: 'start' });
+  while (room.gs.phase === 'show') fire();
+  assert.equal(room.gs.phase, 'input');
+  room.dispatch(room.hostId, { type: 'pad', c: room.gs.seq[0] });
+  assert.equal(room.gs.seq.length, 2);
+  assert.equal(room.gs.phase, 'intro');
+  ({ room } = mk(3));
+  room.startGame('songraten', { rounds: 1, dj: 'manual' });
+  const [h, a, b] = room.players.map((p) => p.id);
+  assert.equal(room.snapshot(a).gs.song.t, undefined); // Lösung nur für Host
+  assert.ok(room.snapshot(h).gs.song.t);
+  room.dispatch(a, { type: 'buzz' });
+  room.dispatch(h, { type: 'wrong' });
+  assert.equal(room.sips[a], 1);
+  room.dispatch(b, { type: 'buzz' });
+  room.dispatch(h, { type: 'award' });
+  assert.equal(room.gs.scores[b], 1);
+  assert.equal(room.gs.phase, 'reveal');
 });

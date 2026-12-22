@@ -7,3 +7,10 @@ export const keypad = (ui, okAct, okLabel = 'Abschicken') => {
   return `<div class="numdisp">${v || '–'}</div><div class="keypad">${keys}<button class="key ok" ${v ? `data-act="${okAct}" data-num` : 'disabled'}>${okLabel}</button></div>`;
 };
 export const rows = (items) => `<ul class="rank">${items.join('')}</ul>`;
+
+// Spielkarten (0..51): Rang = c % 13 (2..A), Farbe = c % 4 (♠ ♥ ♦ ♣)
+export const RANKS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'B', 'D', 'K', 'A'];
+export const SUITS = ['♠', '♥', '♦', '♣'];
+export const isRed = (c) => c % 4 === 1 || c % 4 === 2;
+export const cardHtml = (c, cls = '') => `<div class="pcard ${cls} ${isRed(c) ? 'red' : ''}"><b>${RANKS[c % 13]}</b><span>${SUITS[c % 4]}</span></div>`;
+export const DICE = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];

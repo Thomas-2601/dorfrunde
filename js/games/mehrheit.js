@@ -36,7 +36,8 @@ export default {
   emoji: '⚖️',
   color: '#8b5cf6',
   tagline: 'A oder B? Die Minderheit trinkt.',
-  phones: 'required',
+  phones: 'optional',
+  hotseat: true,
   min: 3,
   max: 16,
   rules: [
@@ -62,6 +63,7 @@ export default {
       else load(gs);
     }
   },
+  pending: (gs) => (gs.phase === 'vote' ? gs.ids.filter((id) => !(id in gs.votes)) : []),
   pub(gs) {
     const base = { ...gs, deck: [] };
     return gs.phase === 'vote' ? { ...base, votes: Object.fromEntries(Object.keys(gs.votes).map((k) => [k, 1])) } : base;

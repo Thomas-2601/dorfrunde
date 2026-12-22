@@ -48,7 +48,8 @@ export default {
   emoji: '🧠',
   color: '#14b8a6',
   tagline: 'Stimmt die Behauptung? Wer falsch liegt, trinkt.',
-  phones: 'required',
+  phones: 'optional',
+  hotseat: true,
   min: 2,
   max: 16,
   rules: [
@@ -73,6 +74,7 @@ export default {
       else load(gs);
     }
   },
+  pending: (gs) => (gs.phase === 'ask' ? gs.ids.filter((id) => !(id in gs.answers)) : []),
   pub(gs) {
     if (gs.phase !== 'ask') return { ...gs, deck: [] };
     return { ...gs, deck: [], q: [gs.q[0]], answers: Object.fromEntries(Object.keys(gs.answers).map((k) => [k, 1])) };

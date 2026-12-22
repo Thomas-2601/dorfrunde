@@ -2,8 +2,21 @@
 
 Saufspiele-Sammlung als **PWA** (installierbar, offlinefähig). Ein Handy hostet die Runde, alle anderen steigen per **QR-Code** oder 4-stelligem Code mit ihrem eigenen Handy ein. Es gibt keinen eigenen Server: Spieldaten laufen per WebRTC direkt zwischen den Handys (Vermittlung über den kostenlosen PeerJS-Broker).
 
-## Spiele
-16 Spiele: Ampel-Reaktion, Dorf-Mafia, Zeit schätzen, Tipp-Rennen, Näher dran, Mehrheit gewinnt, Wahr oder Falsch, Wer würde eher …?, Ich hab noch nie, Wahrheit oder Pflicht, Kategorien-Kette, Höher oder Tiefer, Königsbecher, Prost-Roulette, Dorf-Bingo, Hausregeln. Ideen für mehr: [docs/SPIELIDEEN.md](docs/SPIELIDEEN.md).
+## Spiele (24)
+Ampel-Reaktion · Dorf-Mafia · Song-Raten (Spotify) · Zeit schätzen · Tipp-Rennen · Näher dran · Mehrheit gewinnt · Wahr oder Falsch · Quiz · Wer würde eher …? · Lügner · Mäxchen · Schnick-Schnack-Schnuck · Ich hab noch nie · Wahrheit oder Pflicht · Kategorien-Kette · Activity · Merk-Meister · Höher oder Tiefer · Busfahrer · Königsbecher · Prost-Roulette · Dorf-Bingo · Hausregeln – plus Regelbuch mit Klassikern. Ideen für mehr: [docs/SPIELIDEEN.md](docs/SPIELIDEEN.md).
+
+## Spielweisen
+- **Ein Handy für alle:** Jedes Spiel läuft auf einem Handy. Bei geheimen Eingaben (Abstimmung, Rolle, Würfel) fragt die App „Gib das Handy an …“ (Hotseat). Reaktionsspiele (Ampel, Zeit, Tipp-Rennen) laufen dann „nacheinander“.
+- **Viele Handys:** Alle verbinden sich per QR-Code, jeder sieht nur seine eigenen Geheimnisse. Gemischt geht auch: manche mit Handy, manche am Host-Handy.
+- **Optionen vor dem Spiel:** Einheit (Schlücke/Punkte), Schärfe der Karten, **Schluck-Härte** (Zahm ×½, Normal, Hart ×2, Wahnsinn ×3), 🎲 Zufallsspiel, 🎡 Glücksrad (Spiele, Wer trinkt?, Strafen), 🎉 Spielemix (zufällige Kurzrunden, ⏭ zum nächsten).
+- **Ampel:** „Alle parallel“ (eigene Handys) oder „Nacheinander“ (ein Handy), „Automatisch“ wählt je nach Mitspielern.
+
+## Spotify für Song-Raten (optional)
+Ohne Spotify zeigt die App Titel/Link, der DJ (Host) spielt ab. Mit Spotify steuert die App die Wiedergabe selbst:
+1. Spotify **Premium** nötig. Auf developer.spotify.com/dashboard eine App anlegen, als *Redirect URI* die Adresse der Dorfrunde eintragen (steht im Spotify-Fenster der App, z. B. `https://<user>.github.io/<repo>/`).
+2. Client-ID in der App unter 🎵 Spotify eintragen und anmelden (OAuth PKCE, kein Server, Tokens bleiben im Browser).
+3. Die App sucht die Songs per Titel/Interpret und spielt sie über den Browser (Chrome/Desktop/Android) oder ein aktives Spotify-Gerät (iPhone: Spotify-App öffnen und einmal einen Song starten).
+Hinweis: Spotify-Apps im „Development Mode“ erlauben nur freigegebene Nutzer (max. 25). **Diese Anbindung konnte hier nicht gegen Spotify getestet werden.**
 
 ## Lokal starten
 ```
@@ -42,7 +55,7 @@ export default {
 3. Tests in `test/games.test.mjs` erweitern.
 
 `ctx`: `ids`, `opts`, `settings`, `drink(id, n)`, `after(ms, name, data)` (Timer → `act` mit `type:'timer'`), `isHost(id)`, `online(id)`, `u(n)`, `shuffle`, `pick`, `rnd`.
-`ui` (in `view`): `me`, `isHost`, `name(id)`, `u(n)`, `local` (nur lokaler Zustand dieses Handys), `vibrate(ms)`. Buttons: `data-act="typ"`, Parameter als `data-p='{"x":1}'`; `data-key`/`data-num` für den Ziffernblock (`keypad()` in `games/kit.js`), `data-count` für lokale Tipp-Zähler, `ui.send`/`ui.later` für eigene Timer, `data-fast` für Reaktionsspiele (löst bei Berührung aus und liefert `ms` ab `ui.local.t0`).
+`ui` (in `view`): `me`, `isHost`, `name(id)`, `u(n)`, `local` (nur lokaler Zustand dieses Handys), `vibrate(ms)`. Buttons: `data-act="typ"`, Parameter als `data-p='{"x":1}'`; `data-key`/`data-num` für den Ziffernblock (`keypad()` in `games/kit.js`), `data-count` für lokale Tipp-Zähler, `ui.send`/`ui.later` für eigene Timer, `pending(gs)` + `hotseat: true` für Ein-Handy-Weitergabe, `seq: true` für Nacheinander-Modus, `fx(gs, st, api)` für Nebenwirkungen auf dem Host (Musik), `data-fast` für Reaktionsspiele (löst bei Berührung aus und liefert `ms` ab `ui.local.t0`).
 
 ## Hinweis
 Ab 18. Trinken ist freiwillig; in der Lobby lässt sich auf „Punkte“ umstellen.

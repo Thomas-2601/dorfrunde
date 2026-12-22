@@ -1,0 +1,9 @@
+// Regelbuch: Klassiker für draußen, die keine App brauchen (Anleitungen kurz gehalten).
+export const BOOK = [
+  { e: '🍺', n: 'Flunkyball', t: ['Zwei Teams stehen sich in ca. 3–4 m Abstand gegenüber, in der Mitte steht eine Flasche (Wasser oder leer).', 'Abwechselnd wirft jedes Team einen Ball und versucht, die Flasche umzuwerfen.', 'Fällt sie um, darf das werfende Team trinken, das andere muss die Flasche aufstellen und zurücklaufen. Sobald die Flasche steht, muss die Trinkerei aufhören.', 'Wer sein Getränk zuerst leer hat, gewinnt.'] },
+  { e: '🏓', n: 'Bierpong', t: ['Je Team 6 oder 10 Becher als Dreieck, mit einem Schluck Bier gefüllt.', 'Reihum wirft jedes Team zwei Bälle auf die gegnerischen Becher.', 'Treffer: Der Becher wird getrunken und weggestellt. Beide Bälle im selben Becher: Rückgabe der Bälle.', 'Wer zuerst alle gegnerischen Becher geleert hat, gewinnt.'] },
+  { e: '🎳', n: 'Dorf-Olympiade (Ideen)', t: ['Nägel einschlagen (wer braucht die wenigsten Schläge?)', 'Strohballen-Weitwurf, Hufeisenwerfen, Sackhüpfen', 'Bierkrug-Stemmen (wer hält den vollen Krug am längsten ausgestreckt?)', 'Verlierer jeder Disziplin trinkt, Sieger verteilt.'] },
+  { e: '🪙', n: 'Münzwurf-Duell', t: ['Zwei Spieler, ein Glas Wasser mit Becher in der Mitte.', 'Wer die Münze in den Becher trifft, bestimmt, wer trinkt.', 'Gespielt wird bis zu einer festgelegten Trefferzahl.'] },
+  { e: '🃏', n: 'Wer bin ich?', t: ['Jeder bekommt eine Person auf die Stirn geklebt oder mit dem Handy hochgehalten.', 'Nur Ja/Nein-Fragen. Bei jedem „Nein“ ist der nächste dran.', 'Wer seine Figur erraten hat, verteilt Schlücke.'] },
+  { e: '🙊', n: 'Stille Post', t: ['Der Erste flüstert dem Nächsten einen Satz zu, der reicht ihn flüsternd weiter.', 'Der Letzte sagt laut, was angekommen ist. Je größer der Unterschied, desto mehr Schlücke für die Mitte der Kette.'] },
+];

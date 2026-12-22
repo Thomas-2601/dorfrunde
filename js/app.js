@@ -1,10 +1,12 @@
 // UI-Shell: Startseite, Lobby, Einladung (QR), Spielrahmen. Spiele selbst liegen in js/games/.
-import { Room } from './room.js';
+import { Room, scaleN, INTENSITIES } from './room.js';
 import { GAMES, IDEAS, getGame } from './games/index.js';
 import { HostNet, ClientNet } from './net.js';
 import { $, esc, unitText, makeCode } from './util.js';
+import { BOOK } from './rulebook.js';
+import { sp } from './spotify.js';
 
-const S = { role: null, room: null, net: null, netStatus: 'idle', snap: null, me: null, local: {}, run: -1, conn: 'idle', lastHtml: '', installEvt: null };
+const S = { hot: null, wheel: null, role: null, room: null, net: null, netStatus: 'idle', snap: null, me: null, local: {}, run: -1, conn: 'idle', lastHtml: '', installEvt: null };
 const LS = {
   get(k, d = null) { try { return JSON.parse(localStorage.getItem('dr.' + k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('dr.' + k, JSON.stringify(v)); } catch {} },
@@ -47,6 +49,7 @@ function homeHtml() {
       ${resume.join('')}
       <button class="btn big" data-do="hostSheet">🍻 Neue Runde starten</button>
       <button class="btn big alt" data-do="joinSheet">📲 Runde beitreten</button>
+      <button class="btn" data-do="spotifySheet">🎵 Spotify für Song-Raten</button>
       ${S.installEvt ? `<button class="btn" data-do="install">⬇️ App installieren</button>` : ''}
     </div>
     <div class="games-preview">${GAMES.map((g) => `<span>${g.emoji} ${esc(g.name)}</span>`).join('')}</div>
@@ -70,10 +73,12 @@ function lobbyHtml() {
     body += `<section class="panel center"><h3>⏳ Warte auf den Host …</h3><p class="muted">Der Host wählt gleich ein Spiel. Lass dieses Fenster geöffnet.</p></section>`;
   } else {
     body += `<section class="panel"><div class="seg2"><span>Einheit</span><div class="seg">${seg([['Schluck', '🍺 Schlücke'], ['Punkt', '⭐ Punkte']], snap.settings.unit, 'unit')}</div></div>
-      <div class="seg2"><span>Schärfe</span><div class="seg">${seg(LEVELS, snap.settings.level, 'level')}</div></div></section>
+      <div class="seg2"><span>Schärfe der Karten</span><div class="seg">${seg(LEVELS, snap.settings.level, 'level')}</div></div>
+      <div class="seg2"><span>Schluck-Härte</span><div class="seg">${seg(INTENSITIES, snap.settings.intensity || 1, 'intensity')}</div></div></section>
+      <div class="toolrow"><button data-do="random">🎲<br>Zufall</button><button data-do="wheel">🎡<br>Glücksrad</button><button data-do="mixSheet">🎉<br>Spielemix</button><button data-do="book">📚<br>Regelbuch</button><button data-do="spotifySheet">🎵<br>Spotify</button></div>
       <h3 class="h-games">Spiele</h3><div class="gamegrid">${GAMES.map((g) => {
         const chk = S.room.canStart(g.id);
-        const meta = g.phones === 'required' ? '📱 Handys nötig' : g.phones === 'optional' ? '📱 Handys optional' : '1 Handy reicht';
+        const meta = g.hotseat || g.seq ? '📱 1 oder mehr Handys' : g.phones === 'required' ? '📱 Handys nötig' : g.phones === 'optional' ? '📱 Handys optional' : '1 Handy reicht';
         return `<button class="gamecard ${chk.ok ? '' : 'dim'}" style="--c:${g.color}" data-do="game" data-arg="${g.id}"><span class="ge">${g.emoji}</span><b>${esc(g.name)}</b><small>${esc(g.tagline)}</small><em>${meta} · ab ${g.min}</em></button>`;
       }).join('')}</div>
       <h3 class="h-games">Demnächst</h3><div class="ideas">${IDEAS.map((i) => `<div class="idea"><span>${i.emoji}</span><div><b>${esc(i.name)}</b><small>${esc(i.text)}</small></div></div>`).join('')}</div>`;
@@ -85,7 +90,8 @@ function makeUi(snap) {
   return {
     me: S.me, isHost: S.role === 'host', hostId: snap.hostId, ids: snap.gp, settings: snap.settings, opts: snap.opts, sips: snap.sips,
     name: (id) => snap.players.find((p) => p.id === id)?.name ?? '?',
-    u: (n) => unitText(n, snap.settings.unit),
+    u: (n) => unitText(scaleN(n, snap.settings.intensity || 1), snap.settings.unit),
+    n: (n) => scaleN(n, snap.settings.intensity || 1),
     local: S.local,
     vibrate: (ms) => navigator.vibrate?.(ms),
     send: (a) => sendAction(a),
@@ -93,15 +99,37 @@ function makeUi(snap) {
   };
 }
 
+/** Ein-Handy-Modus: Wer gerade geheim eingeben muss und am Host-Handy sitzt (ohne eigenes Handy oder der Host selbst) */
+function hotseatId(snap, g) {
+  if (S.role !== 'host' || !g.pending || !S.room.hasLocal()) return null;
+  const dev = S.room.pendingIds().filter((id) => {
+    const p = snap.players.find((x) => x.id === id);
+    return p && (!p.phone || p.id === snap.hostId);
+  });
+  return dev[0] || null;
+}
 function gameHtml() {
   const snap = S.snap;
   const g = getGame(snap.gameId);
   if (!g) return `<div class="center-col"><p>Unbekanntes Spiel</p></div>`;
-  if (S.run !== snap.run) { S.run = snap.run; S.local = {}; }
-  const view = g.view(snap.gs, makeUi(snap));
-  return `<div class="topbar"><div class="gtitle">${g.emoji} ${esc(g.name)}</div><div class="gbtns">
+  if (S.run !== snap.run) { S.run = snap.run; S.local = {}; S.hot = null; }
+  const hid = hotseatId(snap, g);
+  if (S.hot && S.hot.id !== hid) S.hot = null;
+  let view;
+  if (hid && !S.hot) {
+    const nm = esc(snap.players.find((p) => p.id === hid)?.name ?? '?');
+    view = `<div class="center-col cover"><div class="logo">📱</div><h2>Gib das Handy an</h2><div class="covername">${nm}</div><p class="muted">Nur ${nm} schaut jetzt auf den Bildschirm!</p><button class="btn big" data-do="unlock" data-arg="${hid}">Ich bin ${nm}</button></div>`;
+  } else if (hid) {
+    const own = S.room.snapshot(hid);
+    const ui = makeUi(own);
+    ui.me = hid;
+    ui.isHost = false;
+    view = g.view(own.gs, ui);
+  } else view = g.view(snap.gs, makeUi(snap));
+  const mix = snap.mix;
+  return `<div class="topbar"><div class="gtitle">${g.emoji} ${esc(g.name)}${mix ? ` <small class="muted">${mix.i}/${mix.n}</small>` : ''}</div><div class="gbtns">
     <button class="ibtn" data-do="rules" data-arg="${g.id}" aria-label="Regeln">📖</button><button class="ibtn" data-do="scores" aria-label="Stand">📊</button>
-    ${S.role === 'host' ? `<button class="ibtn" data-do="stop" aria-label="Spiel beenden">⏹</button>` : ''}</div></div>${banner()}<div class="game g-${g.id}">${view}</div>`;
+    ${S.role === 'host' ? `${mix ? `<button class="ibtn" data-do="mixNext" aria-label="Nächstes Spiel">⏭</button>` : ''}<button class="ibtn" data-do="stop" aria-label="Spiel beenden">⏹</button>` : ''}</div></div>${banner()}<div class="game g-${g.id}">${view}</div>`;
 }
 
 // ---------- Sheets / Toast ----------
@@ -133,7 +161,7 @@ function gameSheet(id) {
   const g = getGame(id);
   const chk = S.room.canStart(id);
   const sets = (g.settings || []).map((s) => `<div class="setrow"><span>${esc(s.label)}</span><div class="seg gset" data-gset="${s.key}">${s.options.map((o) => `<label><input type="radio" name="gs-${s.key}" value="${esc(o.v)}" ${o.v === s.def ? 'checked' : ''}><span>${esc(o.l)}</span></label>`).join('')}</div></div>`).join('');
-  const need = g.phones === 'required' ? 'Alle Mitspieler brauchen ein eigenes Handy (mit der App verbunden).' : g.phones === 'optional' ? 'Läuft auf einem Handy; mit Handys der anderen noch besser.' : 'Ein Handy reicht.';
+  const need = g.hotseat ? 'Ein Handy reicht (wird bei geheimen Eingaben weitergereicht) – mit eigenen Handys geht es auch.' : g.seq ? 'Alle parallel auf eigenen Handys oder nacheinander an einem Handy.' : g.phones === 'required' ? 'Alle Mitspieler brauchen ein eigenes Handy (mit der App verbunden).' : g.phones === 'optional' ? 'Läuft auf einem Handy; mit Handys der anderen noch besser.' : 'Ein Handy reicht.';
   sheet(`<h2>${g.emoji} ${esc(g.name)}</h2><p class="muted">${esc(g.tagline)}</p><p class="note">${need} ${g.min}–${g.max || '∞'} Spieler.</p>
     <ol class="rules">${g.rules.map((r) => `<li>${esc(r)}</li>`).join('')}</ol>${sets}
     ${chk.ok ? '' : `<p class="warn-t">⚠️ ${esc(chk.reason)}</p>`}
@@ -174,7 +202,15 @@ function startHost(name, restore) {
   onRoom();
   keepAwake();
 }
+function runFx() {
+  const r = S.room;
+  const g = r.gameId && getGame(r.gameId);
+  if (!g?.fx) return;
+  if (!S.fx || S.fx.run !== r.run) S.fx = { run: r.run, st: {} };
+  try { g.fx(r.gs, S.fx.st, { sp, toast }); } catch (e) { console.error(e); }
+}
 function onRoom() {
+  runFx();
   S.snap = S.room.snapshot(S.me);
   S.net?.broadcast((pid) => S.room.snapshot(pid));
   LS.set('host', S.room.toSave());
@@ -254,7 +290,7 @@ function leave(silent) {
 
 // ---------- Aktionen ----------
 function sendAction(a) {
-  if (S.role === 'host') S.room.dispatch(S.me, a);
+  if (S.role === 'host') S.room.dispatch(S.hot ? S.hot.id : S.me, a);
   else if (S.role === 'client') S.net?.send(a);
 }
 function fireAct(el, ts) {
@@ -270,8 +306,114 @@ function fireAct(el, ts) {
   sendAction(a);
 }
 
+function wheelSvg(items) {
+  const n = items.length, step = 360 / n, R = 96;
+  const P = (a, r) => [100 + r * Math.sin((a * Math.PI) / 180), 100 - r * Math.cos((a * Math.PI) / 180)];
+  const colors = ['#ef4444', '#f59e0b', '#22c55e', '#06b6d4', '#8b5cf6', '#ec4899', '#3b82f6', '#84cc16'];
+  const slices = items.map((it, i) => {
+    const [x1, y1] = P(i * step, R), [x2, y2] = P((i + 1) * step, R), mid = (i + 0.5) * step, [tx, ty] = P(mid, n > 12 ? 74 : 62);
+    const lbl = n > 12 ? (it.emoji || it.label.slice(0, 3)) : (it.emoji ? it.emoji + ' ' : '') + (it.label.length > 11 ? it.label.slice(0, 10) + '…' : it.label);
+    const fs = n > 16 ? 9 : n > 12 ? 11 : n > 8 ? 8 : 10;
+    const path = n === 1 ? `<circle cx="100" cy="100" r="${R}" fill="${colors[0]}"/>` : `<path d="M100 100 L${x1.toFixed(2)} ${y1.toFixed(2)} A${R} ${R} 0 ${step > 180 ? 1 : 0} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z" fill="${colors[i % colors.length]}" stroke="#14091f" stroke-width="1"/>`;
+    return `${path}<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" font-size="${fs}" font-weight="700" fill="#fff" text-anchor="middle" dominant-baseline="middle" transform="rotate(${mid - 90 + (mid > 180 ? 180 : 0)} ${tx.toFixed(1)} ${ty.toFixed(1)})">${esc(lbl)}</text>`;
+  });
+  return `<svg viewBox="0 0 200 200" class="wheel-svg">${slices.join('')}<circle cx="100" cy="100" r="9" fill="#14091f"/></svg>`;
+}
+function wheelItems(mode) {
+  if (mode === 'players') return S.snap.players.filter((p) => p.online).map((p) => ({ label: p.name, emoji: '👤', id: p.id }));
+  if (mode === 'punish') {
+    const u = (n) => unitText(scaleN(n, S.snap.settings.intensity || 1), S.snap.settings.unit);
+    return [`${u(1)} trinken`, `${u(2)} trinken`, `${u(3)} trinken`, `${u(2)} verteilen`, 'Alle trinken', 'Trinkpause 😇', 'Ex! (Becher leer)', 'Nachbarn trinken', 'Wahrheit-Frage', 'Pflicht-Aufgabe'].map((l) => ({ label: l }));
+  }
+  return GAMES.filter((g) => S.room.canStart(g.id).ok).map((g) => ({ label: g.name, emoji: g.emoji, id: g.id }));
+}
+function wheelSheet(mode = 'games') {
+  const items = wheelItems(mode);
+  if (items.length < 2) return toast('Zu wenige Einträge für ein Rad.');
+  S.wheel = { mode, items, rot: 0, busy: false };
+  const tab = (m, l) => `<button class="${mode === m ? 'on' : ''}" data-do="wheelMode" data-arg="${m}">${l}</button>`;
+  sheet(`<h2>🎡 Glücksrad</h2><div class="seg wheeltabs">${tab('games', '🎮 Spiel')}${tab('players', '👤 Wer trinkt?')}${tab('punish', '🍺 Strafe')}</div>
+    <div class="wheel"><div class="pointer">▼</div><div id="wheel-rot">${wheelSvg(items)}</div></div><div id="wheel-res" class="wheel-res">Drück auf „Drehen“!</div>
+    <button class="btn big" data-do="wheelSpin" id="wheel-btn">Drehen!</button><button class="btn alt" data-do="close">Schließen</button>`);
+}
+
+function spotifySheet() {
+  const on = sp.ready();
+  sheet(`<h2>🎵 Spotify (optional)</h2>
+    <p class="muted">Nur für „Song-Raten“. Ohne Spotify spielt der Host die Songs selbst ab – die App zeigt Titel und Link.</p>
+    <p class="note">Du brauchst <b>Spotify Premium</b> und eine eigene Spotify-App (kostenlos): developer.spotify.com/dashboard → „Create app“ → bei <b>Redirect URI</b> exakt diese Adresse eintragen:</p>
+    <input id="f-redirect" readonly value="${esc(sp.redirectUri())}" onclick="this.select()">
+    <label class="lbl">Client-ID deiner Spotify-App</label><input id="f-client" autocomplete="off" placeholder="z. B. 1a2b3c…" value="${esc(sp.clientId())}">
+    <p class="muted">Status: ${on ? '✅ angemeldet' : '⚪ nicht angemeldet'}</p>
+    ${on ? `<button class="btn" data-do="spTest">▶ Testsong abspielen</button><button class="btn alt" data-do="spOut">Abmelden</button>` : `<button class="btn big" data-do="spIn">Mit Spotify anmelden</button>`}
+    <p class="muted">Hinweis: Die Anmeldung öffnet Spotify und lädt danach die App neu – am besten <b>vor</b> dem Start der Runde anmelden. Auf dem iPhone läuft der Ton über die Spotify-App (vorher einmal einen Song starten).</p>
+    <button class="btn alt" data-do="close">Schließen</button>`);
+}
+
 const CMD = {
   close: closeSheet,
+  spotifySheet,
+  async spIn() {
+    const id = $('#f-client').value.trim();
+    if (!id) return toast('Bitte die Client-ID eintragen.');
+    sp.setClientId(id);
+    try { await sp.login(); } catch (e) { toast(e.message); }
+  },
+  spOut() { sp.logout(); spotifySheet(); },
+  async spTest() {
+    try {
+      await sp.playQuery({ fielded: 'track:Dancing Queen artist:ABBA', plain: 'Dancing Queen ABBA' });
+      sp.activate();
+      toast('Läuft! 🎶');
+    } catch (e) { toast(sp.friendly(e)); }
+  },
+  peek() { S.local.peek = !S.local.peek; S.lastHtml = ''; render(); },
+  unlock(id) { S.hot = { id }; S.lastHtml = ''; render(); },
+  random() {
+    const id = S.room.randomGame();
+    if (!id) return toast('Kein passendes Spiel gefunden.');
+    gameSheet(id);
+    toast('Zufall: ' + getGame(id).name + ' ' + getGame(id).emoji);
+  },
+  wheel() { wheelSheet('games'); },
+  wheelMode(m) { wheelSheet(m); },
+  wheelSpin() {
+    const w = S.wheel;
+    if (!w || w.busy) return;
+    w.busy = true;
+    const n = w.items.length, step = 360 / n, i = Math.floor(Math.random() * n);
+    const jitter = (Math.random() - 0.5) * step * 0.7;
+    w.rot += 360 * (5 + Math.floor(Math.random() * 3)) + (((360 - ((i + 0.5) * step + jitter)) - (w.rot % 360)) + 720) % 360;
+    $('#wheel-rot').style.transform = `rotate(${w.rot}deg)`;
+    $('#wheel-res').textContent = '…';
+    navigator.vibrate?.(20);
+    setTimeout(() => {
+      w.busy = false;
+      const it = w.items[i];
+      const res = $('#wheel-res');
+      if (!res) return;
+      navigator.vibrate?.([40, 30, 80]);
+      if (w.mode === 'games') res.innerHTML = `<b>${it.emoji} ${esc(it.label)}</b><br><button class="mini" data-do="game" data-arg="${it.id}">Spiel öffnen →</button>`;
+      else if (w.mode === 'players') res.innerHTML = `<b>👉 ${esc(it.label)}</b> ist dran!`;
+      else res.innerHTML = `<b>${esc(it.label)}</b>`;
+      $('#wheel-btn').textContent = 'Nochmal drehen!';
+    }, 4700);
+  },
+  mixSheet() {
+    sheet(`<h2>🎉 Spielemix</h2><p class="muted">Die App wählt zufällige Spiele (kurze Runden) und reiht sie aneinander. Mit ⏭ oben geht es zum nächsten Spiel.</p>
+      <div class="seg gset" data-gset="mix">${[3, 5, 8, 12].map((n) => `<label><input type="radio" name="mixn" value="${n}" ${n === 5 ? 'checked' : ''}><span>${n} Spiele</span></label>`).join('')}</div>
+      <button class="btn big" data-do="mixStart">Mix starten</button><button class="btn alt" data-do="close">Abbrechen</button>`);
+  },
+  mixStart() {
+    const n = Number(document.querySelector('#sheet [data-gset="mix"] input:checked')?.value) || 5;
+    const r = S.room.startMix(n);
+    if (!r.ok) return toast(r.reason || 'Konnte den Mix nicht starten');
+    closeSheet();
+  },
+  mixNext() { S.room.nextMix(); },
+  book() {
+    sheet(`<h2>📚 Regelbuch</h2><p class="muted">Klassiker ohne App – für draußen.</p>${BOOK.map((b) => `<details class="book"><summary>${b.e} ${esc(b.n)}</summary><ul>${b.t.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>`).join('')}<button class="btn" data-do="close">Schließen</button>`);
+  },
   hostSheet() {
     sheet(`<h2>🍻 Neue Runde</h2>${nameField()}<button class="btn big" data-do="host">Los geht’s</button><button class="btn alt" data-do="close">Abbrechen</button>`);
   },
@@ -397,6 +539,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 
 // ---------- Start ----------
 render();
+sp.finishLogin().then((r) => { if (r) { toast(r.ok ? '🎵 Spotify verbunden!' : 'Spotify: ' + r.error); if (r.ok) spotifySheet(); } }).catch(() => {});
 const m = location.hash.match(/join=([A-Za-z]{4})/);
 if (m && LS.get('age18')) joinSheet(m[1].toUpperCase());
 if (!LS.get('age18')) {

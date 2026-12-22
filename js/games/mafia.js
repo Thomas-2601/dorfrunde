@@ -7,7 +7,6 @@ const ROLE = {
   sheriff: { e: '🕵️', n: 'Kommissar', d: 'Jede Nacht prüfst du eine Person: Mafia oder nicht? Nutze dein Wissen vorsichtig.' },
   villager: { e: '🧑‍🌾', n: 'Dorfbewohner', d: 'Du hast keine Spezialfähigkeit. Beobachte, diskutiere und finde die Mafia per Abstimmung.' },
 };
-const NIGHT_MIN_MS = 8000; // Mindestdauer, damit man nicht an der Wartezeit erkennt, wer eine Rolle hat
 const aliveIds = (gs) => gs.ids.filter((id) => gs.alive[id]);
 const mafiaAlive = (gs) => aliveIds(gs).filter((id) => gs.roles[id] === 'mafia');
 
@@ -22,21 +21,16 @@ function deal(ids) {
 }
 function fresh(ctx) {
   const ids = [...ctx.ids];
-  return { ids, roles: deal(ids), alive: Object.fromEntries(ids.map((id) => [id, true])), phase: 'reveal', day: 0, ready: {}, night: {}, minDone: false, inspections: [], votes: {}, last: null, vres: null, winner: null };
+  return { ids, roles: deal(ids), alive: Object.fromEntries(ids.map((id) => [id, true])), phase: 'reveal', day: 0, ready: {}, night: {}, inspections: [], votes: {}, last: null, vres: null, winner: null };
 }
 function startNight(gs, ctx) {
   gs.day++;
   gs.phase = 'night';
-  gs.night = { kills: {}, save: null, inspect: null };
-  gs.minDone = false;
-  ctx.after(NIGHT_MIN_MS, 'nightmin', { day: gs.day });
+  // Jeder lebende Spieler muss in der Nacht "etwas tun" (auch Dorfbewohner: Attrappe) – so verrät die Wartezeit keine Rolle
+  gs.night = { kills: {}, save: null, inspect: null, acted: {} };
 }
 function nightComplete(gs, ctx) {
-  if (!gs.minDone) return false;
-  return aliveIds(gs).filter((id) => ctx.online(id)).every((id) => {
-    const r = gs.roles[id];
-    return r === 'mafia' ? id in gs.night.kills : r === 'doc' ? gs.night.save !== null : r === 'sheriff' ? gs.night.inspect !== null : true;
-  });
+  return aliveIds(gs).filter((id) => ctx.online(id)).every((id) => gs.night.acted[id]);
 }
 function checkWin(gs, ctx) {
   const m = mafiaAlive(gs).length;
@@ -82,12 +76,14 @@ export default {
   emoji: '🔪',
   color: '#dc2626',
   tagline: 'Geheime Rollen auf dem Handy: Dorf gegen Mafia. Die App ist der Spielleiter.',
-  phones: 'required',
+  phones: 'optional',
+  hotseat: true,
   min: 4,
   max: 16,
   rules: [
     'Jeder bekommt heimlich eine Rolle: Mafia, Doktor, Kommissar oder Dorfbewohner. Schau nur auf dein eigenes Handy!',
-    'Nachts wählt die Mafia ein Opfer, der Doktor schützt jemanden, der Kommissar prüft jemanden. Alle anderen warten.',
+    'Nachts wählt die Mafia ein Opfer, der Doktor schützt jemanden, der Kommissar prüft jemanden. Alle anderen tippen zur Tarnung irgendeinen Namen an.',
+    'Mit nur einem Handy wird es in der Nacht und bei der Abstimmung reihum weitergegeben – die App sagt, an wen.',
     'Morgens erfahrt ihr, wer gestorben ist. Diskutiert laut: Wer ist die Mafia?',
     'Dann stimmt ihr ab. Wer die meisten Stimmen hat, scheidet aus (bei Gleichstand niemand).',
     'Dorf gewinnt, wenn die Mafia raus ist. Mafia gewinnt, wenn sie so viele ist wie der Rest.',
@@ -99,16 +95,9 @@ export default {
   act(gs, a, ctx) {
     const alive = (id) => gs.alive[id];
     const host = ctx.isHost(a.from);
-    if (a.type === 'timer') {
-      if (a.name === 'nightmin' && gs.phase === 'night' && a.day === gs.day) {
-        gs.minDone = true;
-        if (nightComplete(gs, ctx)) resolveNight(gs, ctx);
-      }
-      return;
-    }
     if (a.type === 'skip' && host) { // Host erzwingt den nächsten Schritt (z. B. wenn jemand AFK ist)
       if (gs.phase === 'reveal') startNight(gs, ctx);
-      else if (gs.phase === 'night') { gs.minDone = true; resolveNight(gs, ctx); }
+      else if (gs.phase === 'night') resolveNight(gs, ctx);
       else if (gs.phase === 'vote' && Object.keys(gs.votes).length) resolveVote(gs, ctx);
       return;
     }
@@ -123,17 +112,25 @@ export default {
       case 'kill':
         if (gs.phase !== 'night' || role !== 'mafia' || !alive(a.from) || !alive(a.to) || gs.roles[a.to] === 'mafia') return;
         gs.night.kills[a.from] = a.to;
+        gs.night.acted[a.from] = 1;
         if (nightComplete(gs, ctx)) resolveNight(gs, ctx);
         break;
       case 'save':
         if (gs.phase !== 'night' || role !== 'doc' || !alive(a.from) || !alive(a.to)) return;
         gs.night.save = a.to;
+        gs.night.acted[a.from] = 1;
         if (nightComplete(gs, ctx)) resolveNight(gs, ctx);
         break;
       case 'inspect':
         if (gs.phase !== 'night' || role !== 'sheriff' || !alive(a.from) || !alive(a.to) || a.to === a.from || gs.night.inspect !== null) return;
         gs.night.inspect = a.to;
         gs.inspections.push({ day: gs.day, pid: a.to, mafia: gs.roles[a.to] === 'mafia' });
+        break; // fertig erst nach "ack" (Ergebnis wurde gelesen)
+      case 'ack': // Dorfbewohner-Attrappe bzw. Kommissar hat das Ergebnis gelesen
+        if (gs.phase !== 'night' || !alive(a.from)) return;
+        if (role === 'sheriff' && gs.night.inspect === null) return;
+        if (role === 'mafia' || role === 'doc') return;
+        gs.night.acted[a.from] = 1;
         if (nightComplete(gs, ctx)) resolveNight(gs, ctx);
         break;
       case 'next':
@@ -151,6 +148,14 @@ export default {
     }
   },
 
+  // Wessen geheime Eingabe gerade gebraucht wird (Handy-Weitergabe bei einem Handy)
+  pending(gs, ctx) {
+    if (gs.phase === 'reveal') return gs.ids.filter((id) => !gs.ready[id]);
+    if (gs.phase === 'night') return aliveIds(gs).filter((id) => !gs.night.acted[id]);
+    if (gs.phase === 'vote') return aliveIds(gs).filter((id) => !(id in gs.votes));
+    return [];
+  },
+
   // Pro-Spieler-Sicht: jeder sieht nur, was seine Rolle wissen darf
   pub(gs, ctx, v) {
     const inGame = gs.ids.includes(v);
@@ -163,6 +168,7 @@ export default {
     else if (mine === 'mafia') night = { kills: gs.night.kills };
     else if (mine === 'doc') night = { save: gs.night.save };
     else if (mine === 'sheriff') night = { inspect: gs.night.inspect };
+    if (!god) night = { ...night, acted: { [v]: gs.night.acted?.[v] } };
     const voting = gs.phase === 'vote';
     return {
       ...gs, roles, night, myRole: mine || null, god,
@@ -195,14 +201,16 @@ export default {
     } else if (gs.phase === 'night') {
       const targets = alive.filter((id) => id !== me);
       let inner;
+      const decoy = () => `<h3>🌙 Wen verdächtigst du?</h3><p class="muted">Nur zur Tarnung – dein Tipp ändert nichts. So sieht keiner, wer eine Rolle hat.</p>${pick(targets, 'ack', null)}`;
       if (!iAlive) inner = `<p class="muted">Die Nacht läuft … ${gs.night.kills ? `Mafia-Wahl: ${Object.values(gs.night.kills).map(nm).join(', ') || '–'}` : ''}</p>`;
+      else if (gs.night.acted?.[me]) inner = `<p class="muted">✔ Fertig – warte auf die anderen … 😴</p>`;
       else if (role === 'mafia') inner = `<h3>🔪 Wen schaltet ihr aus?</h3><p class="muted">Mehrheit der Mafia entscheidet. Komplizen: ${gs.ids.filter((i) => gs.roles[i] === 'mafia' && i !== me).map(nm).join(', ') || 'keine'}</p>${pick(alive.filter((id) => gs.roles[id] !== 'mafia'), 'kill', gs.night.kills[me])}<p class="muted">${Object.entries(gs.night.kills).map(([k, t]) => `${nm(k)} → ${nm(t)}`).join(' · ')}</p>`;
       else if (role === 'doc') inner = `<h3>💉 Wen beschützt du?</h3>${pick(alive, 'save', gs.night.save)}`;
       else if (role === 'sheriff') {
         const last = gs.inspections.find((i) => i.day === gs.day);
-        inner = last ? `<h3>🕵️ Ergebnis</h3><div class="bigcard" style="--c:${last.mafia ? '#dc2626' : '#16a34a'}"><p>${nm(last.pid)} ist ${last.mafia ? 'MAFIA!' : 'unschuldig.'}</p></div>` : `<h3>🕵️ Wen prüfst du?</h3>${pick(targets, 'inspect', null)}`;
-      } else inner = `<p class="muted">Du schläfst tief und fest … 😴<br>Wach bleiben ist Pflicht: Nicht verraten, wer sich bewegt!</p>`;
-      body = `<div class="night"><div class="moon">🌙</div><h2>Nacht ${gs.day}</h2>${inner}</div>${skipBtn('Nacht erzwingen beenden')}`;
+        inner = last ? `<h3>🕵️ Ergebnis</h3><div class="bigcard" style="--c:${last.mafia ? '#dc2626' : '#16a34a'}"><p>${nm(last.pid)} ist ${last.mafia ? 'MAFIA!' : 'unschuldig.'}</p></div><button class="btn big" data-act="ack">Gelesen – Handy weitergeben</button>` : `<h3>🕵️ Wen prüfst du?</h3>${pick(targets, 'inspect', null)}`;
+      } else inner = decoy();
+      body = `<div class="night"><div class="moon">🌙</div><h2>Nacht ${gs.day}</h2>${inner}</div>${skipBtn('Nacht beenden (erzwingen)')}`;
     } else if (gs.phase === 'dawn') {
       const l = gs.last;
       body = `<div class="bigcard" style="--c:${l.victim ? '#dc2626' : '#16a34a'}"><small>☀️ Tag ${l.day}</small><p>${l.victim ? `${nm(l.victim)} wurde in der Nacht getötet – ${R(l.victim).e} ${R(l.victim).n}.` : 'Niemand ist gestorben. Das Dorf hatte Glück!'}</p>${l.victim ? `<span>${nm(l.victim)} trinkt ${ui.u(2)}.</span>` : ''}</div>
