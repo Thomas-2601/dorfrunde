@@ -1,5 +1,5 @@
 // Service Worker: Netzwerk zuerst (Updates sofort), Cache als Offline-Rückfall.
-const CACHE = 'dorfrunde-v5';
+const CACHE = 'dorfrunde-v6';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/room.js', 'js/net.js', 'js/util.js', 'js/rulebook.js', 'js/spotify.js',

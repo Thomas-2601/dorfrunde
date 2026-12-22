@@ -2,7 +2,7 @@
 // Ohne eigenen Server: OAuth mit PKCE direkt im Browser. Voraussetzungen: Spotify Premium und eine eigene Spotify-App (Client-ID).
 // Spotify-Client-IDs sind nicht geheim. Tokens bleiben nur in diesem Browser (localStorage).
 // Hier die Client-ID der eigenen Spotify-App eintragen (nicht geheim). Dann genügt später ein Klick auf "Anmelden".
-export const DEFAULT_CLIENT_ID = '';
+export const DEFAULT_CLIENT_ID = '8300c99c6976434397d39fabcda0dd1e';
 const K = { client: 'dr.sp.client', tok: 'dr.sp.tok', ver: 'dr.sp.ver' };
 const SCOPES = 'streaming user-read-email user-read-private user-read-playback-state user-modify-playback-state';
 const get = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
