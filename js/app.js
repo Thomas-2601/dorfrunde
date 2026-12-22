@@ -1,6 +1,7 @@
 // Einstiegspunkt: verdrahtet Events, Plattform-Funktionen und Start. Die Logik liegt in js/ui/.
 import { $ } from './util.js';
 import { sp } from './spotify.js';
+import { tone, TONES } from './sound.js';
 import { S, LS, closeSheet, toast } from './ui/state.js';
 import { render } from './ui/render.js';
 import { CMD } from './ui/commands.js';
@@ -8,6 +9,8 @@ import { fireAct, keepAwake } from './ui/session.js';
 import { joinSheet, spotifySheet } from './ui/sheets.js';
 
 document.addEventListener('pointerdown', (e) => {
+  const pad = e.target.closest('.pad:not(:disabled)'); // eigener Tipp auf eine Farbe: sofort der passende Ton
+  if (pad) tone(TONES[Number(pad.dataset.tone)] || 330, 220);
   if (sp.ready()) sp.activate(); // Browser darf Spotify-Ton nur nach einer Berührung starten
   const cnt = e.target.closest('[data-count]'); // reiner Tipp-Zähler: bleibt lokal, kein Netzverkehr
   if (cnt && !cnt.disabled) {

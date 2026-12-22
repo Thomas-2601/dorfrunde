@@ -22,7 +22,7 @@ export default {
   min: 2,
   max: 16,
   rules: [
-    'Die App zeigt eine Folge von Farben. Wer dran ist, tippt sie in derselben Reihenfolge nach.',
+    'Die App zeigt eine Folge von Farben – jede hat ihren eigenen Ton (Ton an lassen!). Wer dran ist, tippt sie in derselben Reihenfolge nach.',
     'Klappt es, wird die Folge um eine Farbe länger und der Nächste ist dran.',
     'Wer sich vertippt, trinkt (je länger die Folge, desto mehr) und es beginnt eine neue, kurze Folge.',
     'Das Spiel endet nach der eingestellten Zahl an Fehlern.',
@@ -79,7 +79,7 @@ export default {
     const info = `<div class="turn-tag">${esc(ui.name(cur))} ist dran · Länge ${gs.seq.length} · Fehler ${gs.fails}/${gs.maxFails}</div>`;
     if (gs.phase === 'intro') return `<div class="card-stage">${info}${lastTxt}<div class="bigcard" style="--c:#16a34a"><p>Folge merken!</p></div>${may ? '<button class="btn big" data-act="start">Folge zeigen</button>' : '<p class="muted">Warte …</p>'}</div>`;
     const lit = gs.phase === 'show' && gs.on ? gs.seq[gs.idx] : -1;
-    const pads = COLORS.map((c, i) => `<button class="pad ${lit === i ? 'lit' : ''}" style="--p:${c}" ${gs.phase === 'input' && may ? `data-act="pad" data-p='{"c":${i}}'` : 'disabled'}></button>`).join('');
+    const pads = COLORS.map((c, i) => `<button class="pad ${lit === i ? 'lit' : ''}" data-tone="${i}" style="--p:${c}" ${gs.phase === 'input' && may ? `data-act="pad" data-p='{"c":${i}}'` : 'disabled'}></button>`).join('');
     return `<div class="card-stage">${info}<div class="pads">${pads}</div><p class="muted">${gs.phase === 'show' ? 'Schau genau hin …' : `Tippe nach: ${gs.pos}/${gs.seq.length}`}</p></div>`;
   },
 };
