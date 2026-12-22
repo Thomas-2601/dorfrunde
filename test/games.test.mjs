@@ -678,3 +678,30 @@ test('alle UI-Module lassen sich laden (Syntax-Check)', async () => {
   await import('../js/mic.js');
   await import('../js/spotify.js');
 });
+
+test('Offline: jede JS-Datei und Seite steht im Service-Worker-Cache', async () => {
+  const fs = await import('node:fs'), path = await import('node:path');
+  const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
+  const root = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
+  const missing = walk(path.join(root, 'js')).map((f) => path.relative(root, f).replaceAll('\\', '/')).filter((f) => f.endsWith('.js') && !sw.includes(f));
+  assert.deepEqual(missing, []);
+});
+
+test('Sprach-Salat und eigene Inhalte', async () => {
+  const { room } = mk(3);
+  room.startGame('sprachsalat', { rounds: 2 });
+  const [h, a] = room.players.map((p) => p.id);
+  room.dispatch(h, { type: 'reveal' });
+  room.dispatch(h, { type: 'who', pid: 'none' });
+  assert.equal(room.sips[a], 1);
+  room.dispatch(h, { type: 'next' });
+  assert.equal(room.gs.kind, 'word');
+  assert.notEqual(room.gs.show, room.gs.answer);
+  const { applyCustom, NOCH_NIE } = await import('../js/games/content.js');
+  const n = NOCH_NIE.length;
+  applyCustom({ noch: ['im Gemeindebrunnen gebadet.'] });
+  assert.equal(NOCH_NIE.length, n + 2);
+  applyCustom({});
+  assert.equal(NOCH_NIE.length, n);
+});

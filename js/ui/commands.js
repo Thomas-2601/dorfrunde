@@ -5,10 +5,12 @@ import { $, esc } from '../util.js';
 import { sp } from '../spotify.js';
 import { micOn, micOff, measurePeak } from '../mic.js';
 import { sendAction } from './session.js';
-import { S, LS, sheet, closeSheet, toast } from './state.js';
+import { S, LS, sheet, closeSheet, toast, confetti } from './state.js';
+import { fanfare } from '../sound.js';
+import { applyCustom } from '../games/content.js';
 import { render } from './render.js';
 import { startHost, doJoin, leave } from './session.js';
-import { nameField, rulesSheet, gameSheet, scoresSheet, inviteSheet, joinSheet, wheelSheet, spotifySheet } from './sheets.js';
+import { nameField, rulesSheet, gameSheet, scoresSheet, inviteSheet, joinSheet, wheelSheet, spotifySheet, customSheet, teamSheet, teamDraw, boardSheet, playSnd } from './sheets.js';
 
 export const CMD = {
   close: closeSheet,
@@ -26,6 +28,27 @@ export const CMD = {
   resume() { S.room.resume(); if (sp.ready() && S.room.gameId === 'songraten' && S.room.gs?.phase !== 'guess') sp.resume().catch(() => {}); },
   filter(k) { S.filter = k; render(); },
   spotifySheet,
+  customSheet,
+  teamSheet,
+  teamDraw,
+  boardSheet,
+  snd: playSnd,
+  teamPts(a) {
+    const [i, d] = String(a).split(',').map(Number), t = LS.get('teams');
+    if (!t) return;
+    t.teams[i].pts += d; LS.set('teams', t); teamSheet();
+  },
+  teamEnd() {
+    const t = LS.get('teams'); if (!t) return;
+    const [a, b] = t.teams, w = a.pts === b.pts ? null : a.pts > b.pts ? a : b;
+    sheet(`<h2>🏆 Siegerehrung</h2><p class="resmsg">${w ? `<b>${esc(w.name)}</b> gewinnt mit ${w.pts} : ${(w === a ? b : a).pts}!` : 'Unentschieden – Stechen mit Ex-Duell!'}</p><button class="btn big" data-do="close">Prost!</button>`);
+    confetti(); fanfare();
+  },
+  custSave() {
+    const c = {};
+    for (const t of document.querySelectorAll('#sheet [data-cust]')) c[t.dataset.cust] = t.value.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 40);
+    LS.set('custom', c); applyCustom(c); closeSheet(); toast('Gespeichert ✔');
+  },
   async spIn() {
     const f = $('#f-client');
     if (f?.value.trim()) sp.setClientId(f.value);

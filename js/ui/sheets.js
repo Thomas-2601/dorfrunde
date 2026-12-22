@@ -4,6 +4,8 @@ import { GAMES, getGame } from '../games/index.js';
 import { $, esc, unitText } from '../util.js';
 import { sp } from '../spotify.js';
 import { S, LS, sheet, toast } from './state.js';
+import { CUSTOM_LABELS } from '../games/content.js';
+import { sadTrombone, fanfare, pop, tone } from '../sound.js';
 import { openNet } from './session.js';
 
 export const nameField = (id = 'f-name') => `<label class="lbl">Dein Name</label><input id="${id}" maxlength="16" autocomplete="nickname" placeholder="z. B. Hannes" value="${esc(LS.get('name', ''))}">`;
@@ -104,4 +106,38 @@ export function spotifySheet() {
       <label class="lbl">Client-ID der Spotify-App</label><input id="f-client" autocomplete="off" placeholder="z. B. 1a2b3c…" value="${esc(sp.clientId())}"></details>` : ''}
     <p class="muted">Vor der Runde anmelden. Danach in der Spotify-App einmal kurz einen Song starten, damit ein Gerät aktiv ist.</p>
     <button class="btn alt" data-do="close">Schließen</button>`);
+}
+
+export function customSheet() {
+  const c = LS.get('custom', {});
+  const fields = Object.entries(CUSTOM_LABELS).map(([k, l]) => `<label class="muted">${esc(l)}</label><textarea class="txt" rows="3" data-cust="${k}" placeholder="Eine pro Zeile">${esc((c[k] || []).join('\n'))}</textarea>`).join('');
+  sheet(`<h2>✏️ Eigene Inhalte</h2><p class="muted">Insider aus eurem Dorf! Eine Zeile = ein Eintrag. Sie mischen sich in die passenden Spiele (gelten für alle Spieler, nur auf dem Host-Handy gespeichert).</p>${fields}<button class="btn big" data-do="custSave">Speichern</button><button class="btn alt" data-do="close">Abbrechen</button>`);
+}
+
+const TEAMNAMES = ['🔥 Feuerwehr', '🐄 Kuhstall', '🍺 Zapfhahn', '🚜 Traktor', '🌻 Sonnenblume', '🐗 Wildsau'];
+export function teamSheet() {
+  const t = LS.get('teams', null);
+  const players = S.snap.players;
+  const body = t ? t.teams.map((tm, i) => `<div class="rulebox"><b>${esc(tm.name)} · ${tm.pts} Punkte</b><div class="jk">${tm.ids.map((id) => esc(players.find((p) => p.id === id)?.name || '?')).join(', ')}</div><div class="chips"><button class="chip" data-do="teamPts" data-arg="${i},1">+1</button><button class="chip" data-do="teamPts" data-arg="${i},3">+3</button><button class="chip" data-do="teamPts" data-arg="${i},-1">−1</button></div></div>`).join('') : '<p class="muted">Noch keine Teams. Lose zwei Mannschaften aus und zählt die Punkte über den ganzen Abend (z. B. Sieger eines Spiels +3).</p>';
+  const lead = t && t.teams[0].pts !== t.teams[1].pts ? `<p class="resmsg">Führung: <b>${esc((t.teams[0].pts > t.teams[1].pts ? t.teams[0] : t.teams[1]).name)}</b>. Die Verlierer-Mannschaft trinkt zum Schluss!</p>` : '';
+  sheet(`<h2>👥 Teams & Turnier</h2>${body}${lead}<button class="btn big" data-do="teamDraw">🎲 Teams neu auslosen</button>${t ? '<button class="btn alt" data-do="teamEnd">🏆 Siegerehrung</button>' : ''}<button class="btn alt" data-do="close">Schließen</button>`);
+}
+export function teamDraw() {
+  const ids = S.snap.players.map((p) => p.id).sort(() => Math.random() - 0.5);
+  const names = [...TEAMNAMES].sort(() => Math.random() - 0.5);
+  const h = Math.ceil(ids.length / 2);
+  LS.set('teams', { teams: [{ name: names[0], ids: ids.slice(0, h), pts: 0 }, { name: names[1], ids: ids.slice(h), pts: 0 }] });
+  teamSheet();
+}
+export function boardSheet() {
+  const pads = [['🎺', 'Posaune', 'sad'], ['🎉', 'Fanfare', 'fan'], ['🫧', 'Plopp', 'pop'], ['🚨', 'Sirene', 'siren'], ['👏', 'Applaus', 'clap'], ['🥁', 'Trommel', 'drum']];
+  sheet(`<h2>🔊 Soundboard</h2><p class="muted">Für zwischendurch – Ton an lassen!</p><div class="board">${pads.map(([e, n, k]) => `<button class="btn alt" data-do="snd" data-arg="${k}">${e}<br><small>${n}</small></button>`).join('')}</div><button class="btn alt" data-do="close">Schließen</button>`);
+}
+export function playSnd(k) {
+  if (k === 'sad') sadTrombone();
+  else if (k === 'fan') fanfare();
+  else if (k === 'pop') pop();
+  else if (k === 'siren') [0, 1, 2, 3].forEach((i) => setTimeout(() => tone(i % 2 ? 660 : 880, 260, 'square'), i * 280));
+  else if (k === 'clap') for (let i = 0; i < 14; i++) setTimeout(() => tone(1800 + Math.random() * 1500, 40, 'sawtooth'), i * 70 + Math.random() * 40);
+  else if (k === 'drum') [0, 1, 2].forEach((i) => setTimeout(() => tone(110 - i * 15, 160, 'triangle'), i * 160));
 }

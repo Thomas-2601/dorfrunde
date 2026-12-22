@@ -128,3 +128,13 @@ export const KATEGORIEN = [
   'Dinge, die man auf einer Hochzeit braucht', 'Dinge mit Rädern', 'Biergarten-Essen', 'Städte in Deutschland',
   'Obstsorten', 'Dinge im Kühlschrank', 'Sportarten', 'Bands und Musiker', 'Berufe im Dorf', 'Dinge, die man im Urlaub einpackt',
 ];
+
+// Eigene Inhalte (vom Host eingetragen, z. B. Dorf-Insider). Kommen doppelt in den Stapel, damit sie oft drankommen.
+const CUSTOM_KEYS = { noch: NOCH_NIE, eher: WUERDE_EHER, wahr: WAHRHEIT, pflicht: PFLICHT };
+export const CUSTOM_LABELS = { noch: 'Ich hab noch nie … (z. B. „auf dem Dach der Kirche gewesen.“)', eher: 'Wer würde eher …? (z. B. „den Schützenkönig-Titel klauen?“)', wahr: 'Wahrheit-Fragen', pflicht: 'Pflicht-Aufgaben' };
+export function applyCustom(c = {}) {
+  for (const [k, arr] of Object.entries(CUSTOM_KEYS)) {
+    for (let i = arr.length - 1; i >= 0; i--) if (arr[i][2]) arr.splice(i, 1);
+    for (const line of c[k] || []) { const t = String(line).trim().slice(0, 160); if (t) { arr.push([1, t, true]); arr.push([1, t, true]); } }
+  }
+}

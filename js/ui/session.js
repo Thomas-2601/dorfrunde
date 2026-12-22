@@ -6,6 +6,7 @@ import { esc, makeCode } from '../util.js';
 import { sp } from '../spotify.js';
 import { S, LS, toast, sheet, closeSheet, confetti } from './state.js';
 import { sadTrombone, fanfare } from '../sound.js';
+import { applyCustom } from '../games/content.js';
 import { render } from './render.js';
 import { joinSheet } from './sheets.js';
 
@@ -13,6 +14,7 @@ export function startHost(name, restore) {
   const room = restore ? Room.restore(restore) : new Room({ code: makeCode() });
   if (!restore) room.addPlayer({ name, host: true });
   S.role = 'host';
+  applyCustom(LS.get('custom', {}));
   S.room = room;
   S.me = room.hostId;
   room.subscribe(onRoom);

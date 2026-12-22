@@ -60,7 +60,7 @@ export function lobbyHtml() {
     const summary = `${st.unit === 'Punkt' ? 'Punkte' : 'Schlücke'} · ${short((LEVELS.find((l) => l[0] === st.level) || LEVELS[1])[1])} · ${short((INTENSITIES.find((l) => l[0] === (st.intensity || 1)) || INTENSITIES[1])[1])}`;
     const f = S.filter || 'all';
     const list = GAMES.filter((g) => f === 'all' || catOf(g.id) === f);
-    body += `<div class="toolrow"><button data-do="random">🎲<br>Zufall</button><button data-do="wheel">🎡<br>Glücksrad</button><button data-do="mixSheet">🎉<br>Spielemix</button><button data-do="book">📚<br>Regelbuch</button><button data-do="spotifySheet">🎵<br>Spotify</button></div>
+    body += `<div class="toolrow"><button data-do="random">🎲<br>Zufall</button><button data-do="wheel">🎡<br>Glücksrad</button><button data-do="mixSheet">🎉<br>Spielemix</button><button data-do="book">📚<br>Regelbuch</button><button data-do="spotifySheet">🎵<br>Spotify</button><button data-do="customSheet">✏️<br>Eigenes</button><button data-do="teamSheet">👥<br>Teams</button><button data-do="boardSheet">🔊<br>Sounds</button></div>
       <details class="panel settings" ${S.setOpen ? 'open' : ''}><summary><span>⚙️ Einstellungen</span><small>${summary}</small></summary>
         <div class="seg2"><span>Einheit</span><div class="seg">${seg([['Schluck', '🍺 Schlücke'], ['Punkt', '⭐ Punkte']], st.unit, 'unit')}</div></div>
         <div class="seg2"><span>Schärfe der Karten</span><div class="seg">${seg(LEVELS, st.level, 'level')}</div></div>
