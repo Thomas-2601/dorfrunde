@@ -13,6 +13,7 @@ import schnick from './schnick.js';
 import simon from './simon.js';
 import activity from './activity.js';
 import quiz from './quiz.js';
+import sortieren from './sortieren.js';
 import songraten from './songraten.js';
 import naeherdran from './naeherdran.js';
 import mehrheit from './mehrheit.js';
@@ -25,7 +26,7 @@ import bingo from './bingo.js';
 import hausregeln from './hausregeln.js';
 
 export const GAMES = [
-  ampel, mafia, songraten, zeit, tipprennen, naeherdran, mehrheit, wahrfalsch, quiz, wuerdeeher, luegner, maexchen, schnick,
+  ampel, mafia, songraten, sortieren, zeit, tipprennen, naeherdran, mehrheit, wahrfalsch, quiz, wuerdeeher, luegner, maexchen, schnick,
   nochnie, wahrheitpflicht, kategorien, activity, simon, hoehertiefer, busfahrer, koenig, roulette, bingo, hausregeln,
 ];
 export const getGame = (id) => GAMES.find((g) => g.id === id);
@@ -52,7 +53,7 @@ export const CATS = [
 const CAT_OF = {
   ampel: 'fast', zeit: 'fast', tipprennen: 'fast', simon: 'fast', schnick: 'fast',
   songraten: 'quiz', naeherdran: 'quiz', wahrfalsch: 'quiz', quiz: 'quiz', kategorien: 'quiz', mehrheit: 'quiz',
-  nochnie: 'party', wuerdeeher: 'party', wahrheitpflicht: 'party', luegner: 'party', activity: 'party', hausregeln: 'party', bingo: 'party',
+  nochnie: 'party', sortieren: 'party', wuerdeeher: 'party', wahrheitpflicht: 'party', luegner: 'party', activity: 'party', hausregeln: 'party', bingo: 'party',
   maexchen: 'cards', busfahrer: 'cards', hoehertiefer: 'cards', koenig: 'cards', roulette: 'cards',
   mafia: 'role',
 };

@@ -206,3 +206,11 @@ details>summary+*{margin-top:8px}
 @media (min-width:700px){#screen{max-width:760px}.gamegrid{grid-template-columns:repeat(3,1fr)}}
 .row-between h3{white-space:nowrap}.row-between{align-items:flex-start;gap:8px}
 .games-preview{max-height:7.4rem;overflow:hidden;-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
+
+/* Sortier-Challenge */
+.sortlist{list-style:none;margin:8px 0;padding:0;display:grid;gap:6px}
+.sortrow{display:flex;align-items:center;gap:10px;background:var(--s2);border:1px solid var(--line);border-radius:14px;padding:6px 8px 6px 12px;text-align:left}
+.sortrow .pos{width:26px;height:26px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-size:.8rem;font-weight:800;color:var(--acc)}
+.sortrow b{flex:1}.sortrow .mv{display:flex;gap:6px}
+.sortrow .ibtn:disabled{opacity:.3}
+.sub2{color:var(--mut);font-weight:500}

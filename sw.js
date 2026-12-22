@@ -1,10 +1,10 @@
 // Service Worker: Netzwerk zuerst (Updates sofort), Cache als Offline-Rückfall.
-const CACHE = 'dorfrunde-v7';
+const CACHE = 'dorfrunde-v8';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/room.js', 'js/net.js', 'js/util.js', 'js/rulebook.js', 'js/spotify.js', 'js/ui/state.js', 'js/ui/render.js', 'js/ui/views.js', 'js/ui/sheets.js', 'js/ui/session.js', 'js/ui/commands.js',
   'js/games/index.js', 'js/games/content.js', 'js/games/ampel.js', 'js/games/nochnie.js', 'js/games/wuerdeeher.js',
-  'js/games/wahrheitpflicht.js', 'js/games/kategorien.js', 'js/games/hoehertiefer.js', 'js/games/mafia.js', 'js/games/kit.js', 'js/games/busfahrer.js', 'js/games/maexchen.js', 'js/games/luegner.js', 'js/games/schnick.js', 'js/games/simon.js', 'js/games/activity.js', 'js/games/quiz.js', 'js/games/songraten.js', 'js/games/naeherdran.js', 'js/games/mehrheit.js', 'js/games/wahrfalsch.js', 'js/games/zeit.js', 'js/games/tipprennen.js', 'js/games/koenig.js', 'js/games/roulette.js', 'js/games/bingo.js', 'js/games/hausregeln.js',
+  'js/games/wahrheitpflicht.js', 'js/games/kategorien.js', 'js/games/hoehertiefer.js', 'js/games/mafia.js', 'js/games/kit.js', 'js/games/busfahrer.js', 'js/games/maexchen.js', 'js/games/luegner.js', 'js/games/schnick.js', 'js/games/simon.js', 'js/games/activity.js', 'js/games/quiz.js', 'js/games/sortieren.js', 'js/games/songraten.js', 'js/games/naeherdran.js', 'js/games/mehrheit.js', 'js/games/wahrfalsch.js', 'js/games/zeit.js', 'js/games/tipprennen.js', 'js/games/koenig.js', 'js/games/roulette.js', 'js/games/bingo.js', 'js/games/hausregeln.js',
   'js/vendor/peerjs.min.js', 'js/vendor/qrcode.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
 ];

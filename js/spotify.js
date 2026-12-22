@@ -15,6 +15,8 @@ let deviceId = null;
 let player = null;
 let sdkTried = false;
 let gen = 0;
+// Auf Handys/Tablets kann der Browser selbst keinen Spotify-Ton ausgeben (Web Playback SDK) – dort läuft alles über die Spotify-App
+const MOBILE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
 let chain = Promise.resolve();
 
 export const sp = {
@@ -74,7 +76,7 @@ export const sp = {
   },
   /** Browser selbst als Spotify-Gerät registrieren (klappt nicht auf iPhone) – sonst wird ein aktives Gerät genutzt */
   async initPlayer() {
-    if (player || sdkTried) return;
+    if (player || sdkTried || MOBILE) return;
     sdkTried = true;
     await new Promise((resolve) => {
       window.onSpotifyWebPlaybackSDKReady = () => {
@@ -117,17 +119,21 @@ export const sp = {
   async playUri(uri) {
     const body = { uris: [uri] };
     const tryPlay = (dev) => sp.api('PUT', '/me/player/play' + (dev ? '?device_id=' + dev : ''), body);
-    try { return await tryPlay(deviceId); } catch (e) {
-      if (e.status !== 404 && e.status !== 502) throw e;
+    if (deviceId) {
+      try { return await tryPlay(deviceId); } catch (e) { if (e.status !== 404 && e.status !== 502) throw e; }
     }
-    const list = (await sp.api('GET', '/me/player/devices')).devices || [];
+    // Gerät suchen: echtes Gerät (Spotify-App), nie der stumme Browser-Eintrag "Dorfrunde" auf Handys
+    const all = (await sp.api('GET', '/me/player/devices')).devices || [];
+    const list = MOBILE ? all.filter((d) => d.name !== 'Dorfrunde') : all;
     const dev = list.find((d) => d.is_active) || list.find((d) => d.type === 'Smartphone') || list[0];
     if (!dev) { const e = new Error('Kein Gerät'); e.status = 404; throw e; }
-    await sp.api('PUT', '/me/player', { device_ids: [dev.id], play: false });
-    await new Promise((r) => setTimeout(r, 500));
+    if (!dev.is_active) {
+      await sp.api('PUT', '/me/player', { device_ids: [dev.id], play: false });
+      await new Promise((r) => setTimeout(r, 600));
+    }
     return tryPlay(dev.id);
   },
-  pause: () => sp.api('PUT', '/me/player/pause' + (deviceId ? '?device_id=' + deviceId : '')),
+  pause: () => sp.api('PUT', '/me/player/pause' + (deviceId ? '?device_id=' + deviceId : '')).catch(() => {}),
   resume: () => sp.api('PUT', '/me/player/play' + (deviceId ? '?device_id=' + deviceId : '')),
   friendly(e) {
     if (e.status === 404) return 'Kein Spotify-Gerät gefunden: Öffne die Spotify-App, starte kurz einen Song und tippe dann hier auf „Song starten“.';

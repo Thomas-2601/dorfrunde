@@ -2,8 +2,8 @@
 
 Saufspiele-Sammlung als **PWA** (installierbar, offlinefähig). Ein Handy hostet die Runde, alle anderen steigen per **QR-Code** oder 4-stelligem Code mit ihrem eigenen Handy ein. Es gibt keinen eigenen Server: Spieldaten laufen per WebRTC direkt zwischen den Handys (Vermittlung über den kostenlosen PeerJS-Broker).
 
-## Spiele (24)
-Ampel-Reaktion · Dorf-Mafia · Song-Raten (Spotify) · Zeit schätzen · Tipp-Rennen · Näher dran · Mehrheit gewinnt · Wahr oder Falsch · Quiz · Wer würde eher …? · Lügner · Mäxchen · Schnick-Schnack-Schnuck · Ich hab noch nie · Wahrheit oder Pflicht · Kategorien-Kette · Activity · Merk-Meister · Höher oder Tiefer · Busfahrer · Königsbecher · Prost-Roulette · Dorf-Bingo · Hausregeln – plus Regelbuch mit Klassikern. Ideen für mehr: [docs/SPIELIDEEN.md](docs/SPIELIDEEN.md).
+## Spiele (25)
+Ampel-Reaktion · Dorf-Mafia · Song-Raten (Spotify) · Sortier-Challenge · Zeit schätzen · Tipp-Rennen · Näher dran · Mehrheit gewinnt · Wahr oder Falsch · Quiz · Wer würde eher …? · Lügner · Mäxchen · Schnick-Schnack-Schnuck · Ich hab noch nie · Wahrheit oder Pflicht · Kategorien-Kette · Activity · Merk-Meister · Höher oder Tiefer · Busfahrer · Königsbecher · Prost-Roulette · Dorf-Bingo · Hausregeln – plus Regelbuch mit Klassikern. Ideen für mehr: [docs/SPIELIDEEN.md](docs/SPIELIDEEN.md).
 
 ## Spielweisen
 - **Ein Handy für alle:** Jedes Spiel läuft auf einem Handy. Bei geheimen Eingaben (Abstimmung, Rolle, Würfel) fragt die App „Gib das Handy an …“ (Hotseat). Reaktionsspiele (Ampel, Zeit, Tipp-Rennen) laufen dann „nacheinander“.

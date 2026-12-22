@@ -428,3 +428,51 @@ test('Lügner und Merk-Meister und Song-Raten', () => {
   assert.equal(room.gs.scores[b], 1);
   assert.equal(room.gs.phase, 'reveal');
 });
+
+test('Sortier-Challenge: gemeinsam sortieren, geheime Werte, Fehlplätze', () => {
+  const { room } = mk(3);
+  room.startGame('sortieren', { rounds: 1, cat: 'height' });
+  const gs = room.gs;
+  const [a, b, c] = room.players.map((p) => p.id);
+  assert.equal(gs.phase, 'order');
+  gs.order = [a, b, c]; // Gruppe tippt: a < b < c
+  room.dispatch(b, { type: 'move', pid: c, dir: -1 });
+  assert.deepEqual(gs.order, [a, c, b]);
+  room.dispatch(b, { type: 'lock' });
+  assert.equal(gs.phase, 'order'); // nur Host darf
+  room.dispatch(room.hostId, { type: 'lock' });
+  assert.equal(gs.phase, 'enter');
+  assert.equal(room.pendingIds().length, 3);
+  room.dispatch(a, { type: 'val', n: 50 }); // ungültig
+  assert.equal(a in gs.vals, false);
+  room.dispatch(a, { type: 'val', n: 170 });
+  assert.equal(room.snapshot(b).gs.vals[a], 0); // fremde Werte bleiben verdeckt
+  room.dispatch(b, { type: 'val', n: 190 });
+  room.dispatch(c, { type: 'val', n: 180 });
+  assert.equal(gs.phase, 'reveal');
+  assert.deepEqual(gs.res.truth, [a, c, b]);
+  assert.equal(gs.res.perfect, true);
+  room.dispatch(room.hostId, { type: 'move', pid: a, dir: 1 }); // nach Auflösung wirkungslos
+  assert.deepEqual(gs.order, [a, c, b]);
+  room.dispatch(room.hostId, { type: 'next' });
+  assert.equal(gs.phase, 'end');
+});
+
+test('Sortier-Challenge: Geburtstag TTMM und falsche Plätze kosten Schlücke', () => {
+  const { room } = mk(3);
+  room.startGame('sortieren', { rounds: 1, cat: 'bday' });
+  const gs = room.gs;
+  const [a, b, c] = room.players.map((p) => p.id);
+  gs.order = [c, b, a];
+  room.dispatch(room.hostId, { type: 'lock' });
+  room.dispatch(a, { type: 'val', n: 505 }); // 5.5. -> 0505
+  room.dispatch(a, { type: 'val', n: 3203 }); // schon eingetragen, ignoriert
+  room.dispatch(b, { type: 'val', n: 112 }); // 1.12.
+  room.dispatch(c, { type: 'val', n: 3112 }); // 31.12.
+  assert.equal(gs.phase, 'reveal');
+  assert.deepEqual(gs.res.truth, [a, b, c]);
+  assert.equal(gs.res.err[a], 2);
+  assert.equal(gs.res.err[b], 0);
+  assert.equal(gs.res.err[c], 2);
+  assert.equal(room.sips[a], 2);
+});
