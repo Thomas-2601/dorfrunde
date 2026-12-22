@@ -3,7 +3,7 @@
 Saufspiele-Sammlung als **PWA** (installierbar, offlinefähig). Ein Handy hostet die Runde, alle anderen steigen per **QR-Code** oder 4-stelligem Code mit ihrem eigenen Handy ein. Es gibt keinen eigenen Server: Spieldaten laufen per WebRTC direkt zwischen den Handys (Vermittlung über den kostenlosen PeerJS-Broker).
 
 ## Spiele
-Ampel-Reaktion · Dorf-Mafia · Ich hab noch nie · Wer würde eher …? · Wahrheit oder Pflicht · Kategorien-Kette · Höher oder Tiefer – dazu eine Liste mit Ideen in [docs/SPIELIDEEN.md](docs/SPIELIDEEN.md).
+16 Spiele: Ampel-Reaktion, Dorf-Mafia, Zeit schätzen, Tipp-Rennen, Näher dran, Mehrheit gewinnt, Wahr oder Falsch, Wer würde eher …?, Ich hab noch nie, Wahrheit oder Pflicht, Kategorien-Kette, Höher oder Tiefer, Königsbecher, Prost-Roulette, Dorf-Bingo, Hausregeln. Ideen für mehr: [docs/SPIELIDEEN.md](docs/SPIELIDEEN.md).
 
 ## Lokal starten
 ```
@@ -42,7 +42,7 @@ export default {
 3. Tests in `test/games.test.mjs` erweitern.
 
 `ctx`: `ids`, `opts`, `settings`, `drink(id, n)`, `after(ms, name, data)` (Timer → `act` mit `type:'timer'`), `isHost(id)`, `online(id)`, `u(n)`, `shuffle`, `pick`, `rnd`.
-`ui` (in `view`): `me`, `isHost`, `name(id)`, `u(n)`, `local` (nur lokaler Zustand dieses Handys), `vibrate(ms)`. Buttons: `data-act="typ"`, Parameter als `data-p='{"x":1}'`; `data-fast` für Reaktionsspiele (löst bei Berührung aus und liefert `ms` ab `ui.local.t0`).
+`ui` (in `view`): `me`, `isHost`, `name(id)`, `u(n)`, `local` (nur lokaler Zustand dieses Handys), `vibrate(ms)`. Buttons: `data-act="typ"`, Parameter als `data-p='{"x":1}'`; `data-key`/`data-num` für den Ziffernblock (`keypad()` in `games/kit.js`), `data-count` für lokale Tipp-Zähler, `ui.send`/`ui.later` für eigene Timer, `data-fast` für Reaktionsspiele (löst bei Berührung aus und liefert `ms` ab `ui.local.t0`).
 
 ## Hinweis
 Ab 18. Trinken ist freiwillig; in der Lobby lässt sich auf „Punkte“ umstellen.

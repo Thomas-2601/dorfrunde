@@ -6,18 +6,30 @@ import wahrheitpflicht from './wahrheitpflicht.js';
 import hoehertiefer from './hoehertiefer.js';
 import kategorien from './kategorien.js';
 import mafia from './mafia.js';
+import naeherdran from './naeherdran.js';
+import mehrheit from './mehrheit.js';
+import wahrfalsch from './wahrfalsch.js';
+import zeit from './zeit.js';
+import tipprennen from './tipprennen.js';
+import koenig from './koenig.js';
+import roulette from './roulette.js';
+import bingo from './bingo.js';
+import hausregeln from './hausregeln.js';
 
-export const GAMES = [ampel, mafia, nochnie, wuerdeeher, wahrheitpflicht, kategorien, hoehertiefer];
+export const GAMES = [
+  ampel, mafia, zeit, tipprennen, naeherdran, mehrheit, wahrfalsch, wuerdeeher,
+  nochnie, wahrheitpflicht, kategorien, hoehertiefer, koenig, roulette, bingo, hausregeln,
+];
 export const getGame = (id) => GAMES.find((g) => g.id === id);
 
 // Ideen, die noch nicht gebaut sind (werden in der Lobby als "Demnächst" angezeigt)
 export const IDEAS = [
-  { emoji: '👑', name: 'Königsbecher', text: 'Karten ziehen, jede Zahl = Regel. Digitaler Ring of Fire.' },
   { emoji: '🚌', name: 'Busfahrer', text: 'Kartenpyramide, Bluffen und Verlieren – der Verlierer fährt den Bus.' },
-  { emoji: '🎯', name: 'Näher dran', text: 'Alle schätzen eine Zahl (Dorf-Quiz), der Entfernteste trinkt.' },
+  { emoji: '🤥', name: 'Lügner', text: 'Aussage erzählen, die anderen stimmen ab: Wahrheit oder Lüge?' },
   { emoji: '🕵️', name: 'Wer bin ich?', text: 'Name auf der Stirn, Ja/Nein-Fragen, Schluck bei jedem Nein.' },
-  { emoji: '⚡', name: 'Fingerduell', text: 'Zwei Spieler, wer zuerst auf Grün drückt, gewinnt.' },
-  { emoji: '🧠', name: 'Wahr oder Falsch', text: 'Dorf-Quiz: Falsche Antworten kosten Schlücke.' },
-  { emoji: '🎲', name: 'Würfelkönig', text: 'Reihum würfeln, besondere Zahlen lösen Aufgaben aus.' },
-  { emoji: '📵', name: 'Handy-Tabu', text: 'Wer als Erster sein Handy anfasst, trinkt.' },
+  { emoji: '🎯', name: 'Heimliche Aufgabe', text: 'Geheime Aufgaben auf dem Handy – wer sie schafft, verteilt.' },
+  { emoji: '📳', name: 'Shake-Roulette', text: 'Handys schütteln, das stärkste Zittern trinkt.' },
+  { emoji: '🎲', name: 'Mäxchen', text: 'Würfeln und bluffen, wie am Stammtisch.' },
+  { emoji: '❓', name: 'Wer hat es getan?', text: 'Anonyme Geständnisse sammeln und raten, von wem sie sind.' },
+  { emoji: '🏘️', name: 'Dorf-Quiz', text: 'Eigene Fragen zum eigenen Dorf per Textdatei.' },
 ];

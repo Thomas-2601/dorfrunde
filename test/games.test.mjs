@@ -193,3 +193,88 @@ test('Dorf-Mafia: Mafia gewinnt bei Gleichstand der Köpfe', () => {
   // 1 Stimme -> vill[1] fliegt raus -> 1 Mafia vs 1 Dorf = Mafia gewinnt
   assert.equal(gs.winner, 'mafia');
 });
+
+test('Näher dran: Auswertung und geheime Antworten', () => {
+  const { room } = mk(3);
+  room.startGame('naeherdran', { rounds: 2 });
+  const [a, b, c] = room.players.map((p) => p.id);
+  const ans = room.gs.ans;
+  assert.equal(room.snapshot(a).gs.ans, null);
+  room.dispatch(a, { type: 'guess', n: ans });
+  room.dispatch(b, { type: 'guess', n: ans + 1000 });
+  room.dispatch(c, { type: 'guess', n: 'x' }); // ungültig
+  assert.equal(room.gs.phase, 'guess');
+  room.dispatch(c, { type: 'guess', n: ans + 5 });
+  assert.equal(room.gs.phase, 'result');
+  assert.equal(room.gs.res.winner, a);
+  assert.equal(room.sips[b], 2);
+});
+
+test('Mehrheit gewinnt: Minderheit trinkt', () => {
+  const { room } = mk(3);
+  room.startGame('mehrheit');
+  const [a, b, c] = room.players.map((p) => p.id);
+  room.dispatch(a, { type: 'pick', c: 0 });
+  room.dispatch(b, { type: 'pick', c: 0 });
+  room.dispatch(c, { type: 'pick', c: 1 });
+  assert.equal(room.gs.phase, 'result');
+  assert.equal(room.sips[c], 1);
+  assert.equal(room.sips[a], undefined);
+});
+
+test('Wahr oder Falsch: Falsche trinken, Antwort bleibt geheim', () => {
+  const { room } = mk(2);
+  room.startGame('wahrfalsch');
+  const [a, b] = room.players.map((p) => p.id);
+  const truth = room.gs.q[1];
+  assert.equal(room.snapshot(a).gs.q.length, 1);
+  room.dispatch(a, { type: 'answer', v: truth });
+  room.dispatch(b, { type: 'answer', v: !truth });
+  assert.equal(room.sips[b], 1);
+  assert.equal(room.sips[a], undefined);
+});
+
+test('Zeit schätzen und Tipp-Rennen', () => {
+  let { room, fire } = mk(3);
+  room.startGame('zeit', { rounds: 1 });
+  const [a, b, c] = room.players.map((p) => p.id);
+  fire(); // begin
+  const T = room.gs.target * 1000;
+  room.dispatch(a, { type: 'tap', ms: T + 50 });
+  room.dispatch(b, { type: 'tap', ms: T - 2000 });
+  room.dispatch(c, { type: 'tap', ms: T + 400 });
+  assert.equal(room.gs.res.winner, a);
+  assert.equal(room.sips[b], 2);
+  ({ room, fire } = mk(2));
+  room.startGame('tipprennen');
+  const [x, y] = room.players.map((p) => p.id);
+  fire();
+  room.dispatch(x, { type: 'score', n: 40 });
+  room.dispatch(y, { type: 'score', n: 10000 }); // wird begrenzt
+  assert.equal(room.gs.res.scores[y], 250);
+  assert.equal(room.gs.res.winner, y);
+  assert.equal(room.sips[x], 2);
+});
+
+test('Königsbecher: 4. König beendet das Spiel', () => {
+  const { room } = mk(3, true);
+  room.startGame('koenig');
+  for (let i = 0; i < 60 && room.gs.phase === 'play'; i++) room.dispatch(room.hostId, { type: 'draw' });
+  assert.equal(room.gs.phase, 'end');
+});
+
+test('Roulette, Bingo, Hausregeln laufen', () => {
+  const { room } = mk(4, true);
+  room.startGame('roulette');
+  for (let i = 0; i < 100; i++) room.dispatch(room.hostId, { type: 'spin' });
+  assert.ok(Object.keys(room.sips).length > 0);
+  room.startGame('bingo');
+  for (const i of [0, 1, 2, 3, 4]) room.dispatch(room.hostId, { type: 'mark', i });
+  assert.equal(room.gs.done.length, 1);
+  assert.equal(room.gs.last.bingo, true);
+  room.dispatch(room.hostId, { type: 'mark', i: 4 }); // Host löst Feld wieder
+  assert.equal(room.gs.done.length, 0);
+  room.startGame('hausregeln');
+  for (let i = 0; i < 9; i++) room.dispatch(room.hostId, { type: 'new' });
+  assert.equal(room.gs.active.length, 6);
+});

@@ -88,6 +88,8 @@ function makeUi(snap) {
     u: (n) => unitText(n, snap.settings.unit),
     local: S.local,
     vibrate: (ms) => navigator.vibrate?.(ms),
+    send: (a) => sendAction(a),
+    later: (ms, fn) => setTimeout(fn, ms),
   };
 }
 
@@ -258,6 +260,7 @@ function sendAction(a) {
 function fireAct(el, ts) {
   let a;
   try { a = { type: el.dataset.act, ...JSON.parse(el.dataset.p || '{}') }; } catch { return; }
+  if (el.hasAttribute('data-num')) a.n = Number(S.local.num || NaN); // Zahl vom Ziffernblock
   if (el.hasAttribute('data-fast')) {
     // Reaktionszeit relativ zum Moment, in dem "Grün" angezeigt wurde (siehe ampel.js: local.t0)
     const ms = S.local.t0 ? Math.round(ts - S.local.t0) : 0;
@@ -339,6 +342,14 @@ const CMD = {
 };
 
 document.addEventListener('pointerdown', (e) => {
+  const cnt = e.target.closest('[data-count]'); // reiner Tipp-Zähler: bleibt lokal, kein Netzverkehr
+  if (cnt && !cnt.disabled) {
+    e.preventDefault();
+    S.local.count = (S.local.count || 0) + 1;
+    const c = cnt.querySelector('.cnt');
+    if (c) c.textContent = S.local.count;
+    return;
+  }
   const el = e.target.closest('[data-fast]');
   if (!el || el.disabled) return;
   e.preventDefault();
@@ -346,6 +357,15 @@ document.addEventListener('pointerdown', (e) => {
 });
 document.addEventListener('click', (e) => {
   if (e.target.id === 'sheet') return closeSheet();
+  const key = e.target.closest('[data-key]'); // Ziffernblock: lokaler Zustand, wird erst beim Abschicken gesendet
+  if (key) {
+    let v = S.local.num || '';
+    if (key.dataset.key === 'del') v = v.slice(0, -1);
+    else if (v.length < 9) v += key.dataset.key;
+    S.local.num = v;
+    S.lastHtml = '';
+    return render();
+  }
   const el = e.target.closest('[data-act],[data-do]');
   if (!el || el.disabled || el.hasAttribute('data-fast')) return;
   if (el.dataset.do) CMD[el.dataset.do]?.(el.dataset.arg);

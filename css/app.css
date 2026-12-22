@@ -133,3 +133,18 @@ ol.rank{counter-reset:r}
 .bigcard span{font-size:1rem;opacity:.92;font-weight:500}
 .night{background:linear-gradient(#0b1030,#1b1240);border-radius:24px;padding:18px;border:1px solid #2c2a6b}
 .moon{font-size:3rem}
+
+/* Ziffernblock, Zeit, Bingo, Roulette */
+.numdisp{font-size:2.6rem;font-weight:900;letter-spacing:.08em;background:var(--s1);border:2px solid var(--line);border-radius:16px;padding:8px;min-height:68px}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.key{padding:16px 0;border-radius:14px;background:var(--s2);border:1px solid var(--line);font-size:1.4rem;font-weight:800}
+.key.ok{background:linear-gradient(135deg,#ffb938,#ff8a1f);color:#2a1300;font-size:1rem}
+.key:disabled{opacity:.4}
+.bigtime{font-size:clamp(5rem,26vw,9rem);font-weight:900;line-height:1;text-align:center}
+.bigtime small{display:block;font-size:1.1rem;font-weight:600;color:var(--mut)}
+.bingo{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.bcell{aspect-ratio:1;padding:3px;border-radius:10px;background:var(--s1);border:1px solid var(--line);font-size:.62rem;line-height:1.15;font-weight:600;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;word-break:break-word;hyphens:auto}
+.bcell.on{background:var(--grn);color:#052e16;border-color:var(--grn)}
+.slot{font-size:4rem;animation:spin .5s ease-out}
+.slot[data-n="0"]{animation:none}
+@keyframes spin{from{transform:rotate(-360deg) scale(.4);opacity:.3}}
