@@ -630,3 +630,11 @@ test('Tabu und Flaschendrehen', () => {
   room.dispatch(room.hostId, { type: 'next' });
   assert.equal(room.gs.phase, 'end');
 });
+
+test('Song-Raten: Auswahl Ballermann/International', () => {
+  const { room } = mk(3);
+  room.startGame('songraten', { pool: 'de', dj: 'manual', rounds: 3 });
+  assert.ok(room.gs.deck.length >= 20 && room.gs.deck.every((x) => /🇩🇪|🇦🇹/.test(x.g)));
+  room.startGame('songraten', { pool: 'intl', dj: 'manual', rounds: 3 });
+  assert.ok(room.gs.deck.every((x) => !/🇩🇪|🇦🇹/.test(x.g)));
+});

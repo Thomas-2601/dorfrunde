@@ -81,6 +81,39 @@ export const SONGS = [
   { t: 'Sweet Home Alabama', a: 'Lynyrd Skynyrd', d: '70er', g: 'Southern Rock' },
   { t: 'Bamboleo', a: 'Gipsy Kings', d: '80er', g: 'Latin-Party' },
   { t: 'Sieben Tage lang', a: 'Bots', d: '80er', g: '🇩🇪 Mundart-Rock' },
+  { t: 'Handwerker', a: 'Mickie Krause & Julian Sommer', d: '20er', g: '🇩🇪 Ballermann' },
+  { t: 'Oberteil', a: 'Isi Glück & Marc Eggers', d: '20er', g: '🇩🇪 Ballermann' },
+  { t: 'Nur noch einen Tag', a: 'Lorenz Büffel', d: '20er', g: '🇩🇪 Ballermann' },
+  { t: 'Fliegerlied (So ein schöner Tag)', a: 'Donikkl', d: '00er', g: '🇩🇪 Party/Après-Ski' },
+  { t: 'Ham kummst', a: 'Seiler und Speer', d: '10er', g: '🇦🇹 Mundart-Party' },
+  { t: 'Joana', a: 'Roland Kaiser', d: '80er', g: '🇩🇪 Schlager' },
+  { t: 'Wellerman', a: 'Nathan Evans', d: '20er', g: 'Shanty-Party' },
+  { t: 'Yeah!', a: 'Usher feat. Lil Jon & Ludacris', d: '00er', g: 'Club/R&B' },
+  { t: 'I Gotta Feeling', a: 'The Black Eyed Peas', d: '00er', g: 'Dance-Pop' },
+  { t: 'Hey Ya!', a: 'OutKast', d: '00er', g: 'Funk-Hip-Hop' },
+  { t: 'Party Rock Anthem', a: 'LMFAO', d: '10er', g: 'Electro-Party' },
+  { t: 'Sexy and I Know It', a: 'LMFAO', d: '10er', g: 'Electro-Party' },
+  { t: 'Get Lucky', a: 'Daft Punk', d: '10er', g: 'Disco-Funk' },
+  { t: 'Timber', a: 'Pitbull feat. Ke$ha', d: '10er', g: 'Dance-Pop' },
+  { t: 'Shut Up and Dance', a: 'WALK THE MOON', d: '10er', g: 'Pop-Rock' },
+  { t: 'Low', a: 'Flo Rida feat. T-Pain', d: '00er', g: 'Club/Hip-Hop' },
+  { t: 'Tik Tok', a: 'Kesha', d: '10er', g: 'Electro-Pop' },
+  { t: 'Blurred Lines', a: 'Robin Thicke', d: '10er', g: 'Pop/R&B' },
+  { t: 'Lean On', a: 'Major Lazer & DJ Snake', d: '10er', g: 'EDM' },
+  { t: 'Bad Romance', a: 'Lady Gaga', d: '00er', g: 'Dance-Pop' },
+  { t: 'Dynamite', a: 'Taio Cruz', d: '10er', g: 'Dance-Pop' },
+  { t: 'Raise Your Glass', a: 'P!nk', d: '10er', g: 'Pop-Rock' },
+  { t: 'Moves Like Jagger', a: 'Maroon 5', d: '10er', g: 'Pop' },
+  { t: 'In Da Club', a: '50 Cent', d: '00er', g: 'Hip-Hop' },
+  { t: 'Hot in Herre', a: 'Nelly', d: '00er', g: 'Hip-Hop/R&B' },
+  { t: 'Ice Ice Baby', a: 'Vanilla Ice', d: '90er', g: 'Hip-Hop' },
+  { t: "U Can't Touch This", a: 'MC Hammer', d: '90er', g: 'Hip-Hop' },
+  { t: 'We Like to Party!', a: 'Vengaboys', d: '90er', g: 'Eurodance' },
+  { t: 'Rhythm of the Night', a: 'Corona', d: '90er', g: 'Eurodance' },
+  { t: 'No Limit', a: '2 Unlimited', d: '90er', g: 'Eurodance' },
+  { t: 'Mr. Vain', a: 'Culture Beat', d: '90er', g: 'Eurodance' },
+  { t: "Everybody (Backstreet's Back)", a: 'Backstreet Boys', d: '90er', g: 'Pop' },
+  { t: 'Like a G6', a: 'Far East Movement', d: '10er', g: 'Electro-Hip-Hop' },
 ];
 
 const wordsOf = (t) => t.replace(/\(.*?\)/g, '').trim().split(/\s+/).length;
@@ -117,10 +150,11 @@ export default {
   ],
   settings: [
     { key: 'rounds', label: 'Songs', def: 8, options: [{ v: 5, l: '5' }, { v: 8, l: '8' }, { v: 12, l: '12' }, { v: 20, l: '20' }] },
+    { key: 'pool', label: 'Songs', def: 'all', options: [{ v: 'all', l: 'Alle' }, { v: 'de', l: 'Ballermann & Schlager' }, { v: 'intl', l: 'Internationale Hits' }] },
     { key: 'dj', label: 'Musik', def: 'auto', options: [{ v: 'auto', l: 'Spotify wenn verbunden' }, { v: 'manual', l: 'Ich spiele selbst ab' }] },
   ],
   init(ctx) {
-    const gs = { ids: [...ctx.ids], deck: shuffle(SONGS), rounds: Number(ctx.opts.rounds) || 8, dj: ctx.opts.dj, round: 0, playId: 0, scores: {}, hint: 0 };
+    const gs = { ids: [...ctx.ids], deck: shuffle(SONGS.filter((x) => ctx.opts.pool === 'de' ? /🇩🇪|🇦🇹/.test(x.g) : ctx.opts.pool === 'intl' ? !/🇩🇪|🇦🇹/.test(x.g) : true)), rounds: Number(ctx.opts.rounds) || 8, dj: ctx.opts.dj, round: 0, playId: 0, scores: {}, hint: 0 };
     load(gs);
     return gs;
   },
