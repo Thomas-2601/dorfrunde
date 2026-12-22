@@ -114,6 +114,14 @@ export const SONGS = [
   { t: 'Mr. Vain', a: 'Culture Beat', d: '90er', g: 'Eurodance' },
   { t: "Everybody (Backstreet's Back)", a: 'Backstreet Boys', d: '90er', g: 'Pop' },
   { t: 'Like a G6', a: 'Far East Movement', d: '10er', g: 'Electro-Hip-Hop' },
+  { t: 'Tretboot', a: 'Zipfelbube & Almklausi feat. Magic Marco', d: '20er', g: '🇩🇪 Ballermann 2025' },
+  { t: 'Partyradikal', a: 'Mia Julia, Noisetime & Stevio', d: '20er', g: '🇩🇪 Ballermann 2025' },
+  { t: 'Mon Amour', a: 'Tobee', d: '20er', g: '🇩🇪 Ballermann 2025' },
+  { t: 'Zwei Alkohol', a: 'Mickie Krause & Marc Eggers', d: '20er', g: '🇩🇪 Ballermann 2025' },
+  { t: 'Welcome2Mallorca', a: 'Julian Benz', d: '20er', g: '🇩🇪 Ballermann 2025' },
+  { t: 'Daydrinking', a: 'Tobee', d: '20er', g: '🇩🇪 Ballermann 2025' },
+  { t: 'Wenn die Sonne scheint', a: 'Emanuel Bento & Mia Julia', d: '20er', g: '🇩🇪 Ballermann 2025' },
+  { t: 'Lampen an', a: 'Frenzy', d: '20er', g: '🇩🇪 Ballermann 2025' },
 ];
 
 const wordsOf = (t) => t.replace(/\(.*?\)/g, '').trim().split(/\s+/).length;
