@@ -220,12 +220,26 @@ details>summary+*{margin-top:8px}
 .pause-box{max-width:380px;width:100%;text-align:center}
 .hints{list-style:none;margin:8px 0;padding:0;display:grid;gap:4px}.hints li{background:var(--s2);border-radius:10px;padding:6px 10px;font-size:.9rem;text-align:left}
 
-/* Klatsch, Lautstärke, Texteingabe */
-.clapdots{display:flex;gap:8px;justify-content:center;margin:10px 0;flex-wrap:wrap}
-.clapdots span{width:34px;height:34px;border-radius:50%;background:var(--s2);border:2px solid var(--line);transition:.08s}
-.clapdots span.lit{background:var(--pink);border-color:var(--pink);box-shadow:0 0 22px 4px #ff4fa388;transform:scale(1.15)}
+/* Lautstärke, Texteingabe */
 .clapout{min-height:1.6em;margin:6px 0;font-weight:700}
 .meter{height:22px;border-radius:99px;background:var(--s2);overflow:hidden;margin:10px 0}
 .meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--grn),var(--yel),var(--red));transition:width .06s}
 textarea.txt{width:100%;padding:14px;border-radius:14px;border:2px solid var(--line);background:var(--bg);font-size:1.05rem;resize:none}
 textarea.txt:focus{outline:none;border-color:var(--acc)}
+
+/* Dorf-Karten, Tabu, Flasche */
+.deck{font-size:6rem;filter:drop-shadow(0 10px 20px #0008);margin:8px 0}
+.deck-btn-wrap{text-align:center}
+.rulebox{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:12px;text-align:left;margin-top:8px}
+.rulebox ul{margin:6px 0 8px;padding-left:1.2em}
+.jk{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;font-size:.9rem}
+.tabucard{background:#fff;color:#111;border-radius:22px;padding:18px;box-shadow:0 12px 40px #0007}
+.tabucard .tw{font-size:2rem;font-weight:900;border-bottom:3px solid #e11d48;padding-bottom:8px;margin-bottom:8px}
+.tabucard ul{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:1.15rem;font-weight:700;color:#be123c}
+.bottle-wrap{position:relative;width:280px;height:280px;margin:10px auto}
+.ring{position:absolute;inset:0}
+.rp{position:absolute;left:50%;top:50%;margin:-14px 0 0 -40px;width:80px;text-align:center;font-size:.72rem;font-weight:700;background:var(--s2);border-radius:99px;padding:5px 2px;border:1px solid var(--line);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rp.hit{background:var(--acc);color:#2a1300}
+.bottle{position:absolute;left:50%;top:50%;font-size:5rem;margin:-45px 0 0 -35px;transform:rotate(var(--a,0deg));transform-origin:50% 50%}
+.bottle.spinning{animation:bottle 3.4s cubic-bezier(.15,.7,.2,1) both}
+@keyframes bottle{from{transform:rotate(0)}to{transform:rotate(var(--a))}}

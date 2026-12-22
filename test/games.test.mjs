@@ -489,23 +489,9 @@ test('Pause: Aktionen ruhen, Timer laufen mit Restzeit weiter', () => {
   assert.equal(room.snapshot().paused, false);
 });
 
-import { judge } from '../js/games/klatsch.js';
 
-test('Klatsch-Takt-Auswertung', () => {
-  const gaps = [0, 300, 600, 900];
-  assert.equal(judge(gaps, [0, 320, 930, 1850]), true);
-  assert.equal(judge(gaps, [0, 320, 930]), false); // zu wenige
-  assert.equal(judge(gaps, [0, 900, 1500, 2400]), false); // falscher Takt
-});
-
-test('Klatsch, Lautstärke, Bumm, Würfel, Stirnraten laufen', () => {
+test('Lautstärke, Bumm, Würfel, Stirnraten laufen', () => {
   let { room, fire, queue } = mk(3);
-  room.startGame('klatsch', { rounds: 1 });
-  const cur = room.gs.ids[0];
-  room.dispatch(cur, { type: 'attempt', ok: false, n: 2 });
-  assert.equal(room.sips[cur], 2);
-  room.dispatch(room.hostId, { type: 'next' });
-  assert.equal(room.gs.turn, 1);
   ({ room } = mk(3));
   room.startGame('bruell');
   const ids = [...room.gs.ids];
@@ -590,4 +576,57 @@ test('Pause hält Timer an und gibt Restzeit weiter', () => {
   assert.equal(queue.length >= 0, true);
   room.resume();
   assert.equal(room.paused, false);
+});
+
+test('Dorf-Karten: Karten, Regeln, Joker, Verlierer antippen', () => {
+  const { room } = mk(3);
+  room.startGame('dorfkarten', { rounds: 12 });
+  const gs = room.gs;
+  gs.deck = [
+    { k: 'all', e: '', t: 'x', d: '{n}', n: 1 }, { k: 'regel', e: '', t: 'x', d: '', n: 0 }, { k: 'daumen', e: '', t: 'D', d: '', n: 2 },
+    { k: 'loser', e: '', t: 'L', d: '', n: 2 }, { k: 'neighbors', e: '', t: 'N', d: '', n: 1 },
+  ].reverse();
+  const h = room.hostId;
+  const total = () => Object.values(room.sips).reduce((a, b) => a + b, 0);
+  room.dispatch(h, { type: 'draw' });
+  assert.equal(total(), 3); // alle 1
+  room.dispatch(h, { type: 'next' });
+  room.dispatch(h, { type: 'draw' }); // Regel
+  assert.equal(gs.rules.length, 1);
+  room.dispatch(h, { type: 'next' });
+  room.dispatch(h, { type: 'draw' }); // Daumenmeister -> Hand
+  const owner = Object.keys(gs.hand)[0];
+  assert.equal(gs.hand[owner].length, 1);
+  room.dispatch(h, { type: 'next' });
+  room.dispatch(owner, { type: 'use', pid: owner, i: 0 });
+  assert.equal(gs.phase, 'card');
+  assert.ok(gs.need);
+  const [a, b] = room.players.map((p) => p.id);
+  room.dispatch(h, { type: 'choose', pid: b });
+  assert.equal(room.sips[b], 1 + 2);
+  room.dispatch(h, { type: 'next' });
+  room.dispatch(a, { type: 'rulebreak', pid: a });
+  assert.equal(room.sips[a], 2);
+  assert.equal(room.snapshot().gs.deck.length, 0);
+});
+
+test('Tabu und Flaschendrehen', () => {
+  let { room, fire, queue } = mk(3);
+  room.startGame('tabu', { secs: 45 });
+  const cur = room.gs.ids[0], other = room.gs.ids[1];
+  room.dispatch(room.hostId, { type: 'start' });
+  assert.ok(room.snapshot(cur).gs.card);
+  assert.equal(room.snapshot(other).gs.card, null);
+  room.dispatch(cur, { type: 'got' });
+  room.dispatch(other, { type: 'tabu' });
+  assert.equal(room.gs.scores[cur], 0);
+  ({ room, fire, queue } = mk(3));
+  room.startGame('flasche', { rounds: 1 });
+  room.dispatch(room.hostId, { type: 'spin' });
+  assert.equal(room.gs.phase, 'spin');
+  assert.notEqual(room.gs.target, room.gs.ids[room.gs.turn]);
+  while (room.gs.phase === 'spin' && queue.length) fire();
+  assert.equal(room.gs.phase, 'land');
+  room.dispatch(room.hostId, { type: 'next' });
+  assert.equal(room.gs.phase, 'end');
 });

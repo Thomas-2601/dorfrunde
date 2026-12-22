@@ -120,6 +120,7 @@ export function fireAct(el, ts) {
     el.classList.add('pressed');
   }
   sendAction(a);
+  if (el.hasAttribute('data-num')) S.local.num = ''; // Eingabe des Vorgängers darf nicht stehen bleiben
 }
 
 let wake = null;

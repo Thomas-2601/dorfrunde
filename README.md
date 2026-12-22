@@ -2,8 +2,8 @@
 
 Saufspiele-Sammlung als **PWA** (installierbar, offlinefähig). Ein Handy hostet die Runde, alle anderen steigen per **QR-Code** oder 4-stelligem Code mit ihrem eigenen Handy ein. Es gibt keinen eigenen Server: Spieldaten laufen per WebRTC direkt zwischen den Handys (Vermittlung über den kostenlosen PeerJS-Broker).
 
-## Spiele (33)
-Ampel-Reaktion · Dorf-Mafia · Song-Raten (Spotify) · Sortier-Challenge · Klatsch-Rhythmus (Mikrofon) · Lautstärke-Duell (Mikrofon) · Stirnraten · Bumm! · Trink-Würfel · Kopfrechnen-Duell · Heimliche Aufgabe · Wer hat es getan? · Zeit schätzen · Tipp-Rennen · Näher dran · Mehrheit gewinnt · Wahr oder Falsch · Quiz · Wer würde eher …? · Lügner · Mäxchen · Schnick-Schnack-Schnuck · Ich hab noch nie · Wahrheit oder Pflicht · Kategorien-Kette · Activity · Merk-Meister · Höher oder Tiefer · Busfahrer · Königsbecher · Prost-Roulette · Dorf-Bingo · Hausregeln – plus Regelbuch mit Klassikern. Ideen für mehr: [docs/SPIELIDEEN.md](docs/SPIELIDEEN.md).
+## Spiele (35)
+Ampel-Reaktion · Dorf-Mafia · Song-Raten (Spotify) · Sortier-Challenge · Lautstärke-Duell (Mikrofon) · Stirnraten · Tabu · Dorf-Karten · Flaschendrehen · Bumm! · Trink-Würfel · Kopfrechnen-Duell · Heimliche Aufgabe · Wer hat es getan? · Zeit schätzen · Tipp-Rennen · Näher dran · Mehrheit gewinnt · Wahr oder Falsch · Quiz · Wer würde eher …? · Lügner · Mäxchen · Schnick-Schnack-Schnuck · Ich hab noch nie · Wahrheit oder Pflicht · Kategorien-Kette · Activity · Merk-Meister · Höher oder Tiefer · Busfahrer · Königsbecher · Prost-Roulette · Dorf-Bingo · Hausregeln – plus Regelbuch mit Klassikern. Ideen für mehr: [docs/SPIELIDEEN.md](docs/SPIELIDEEN.md).
 
 ## Spielweisen
 - **Ein Handy für alle:** Jedes Spiel läuft auf einem Handy. Bei geheimen Eingaben (Abstimmung, Rolle, Würfel) fragt die App „Gib das Handy an …“ (Hotseat). Reaktionsspiele (Ampel, Zeit, Tipp-Rennen) laufen dann „nacheinander“.
@@ -12,7 +12,7 @@ Ampel-Reaktion · Dorf-Mafia · Song-Raten (Spotify) · Sortier-Challenge · Kla
 - **Ampel:** „Alle parallel“ (eigene Handys) oder „Nacheinander“ (ein Handy), „Automatisch“ wählt je nach Mitspielern.
 
 - **Pause:** ⏸ oben stoppt das Spiel für alle (Timer halten an, Musik pausiert); „Weiter spielen“ setzt es mit Restzeit fort.
-- **Mikrofon-Spiele** (Klatsch-Rhythmus, Lautstärke-Duell) werten den Ton nur live auf dem Gerät aus; es wird nichts aufgenommen oder gesendet. Ohne Erlaubnis geht Klatschen per Tippen.
+- **Lautstärke-Duell** wertet den Ton nur live auf dem Gerät aus; es wird nichts aufgenommen oder gesendet.
 
 ## Spotify für Song-Raten (optional)
 Ohne Spotify zeigt die App Titel/Link, der DJ (Host) spielt ab. Mit Spotify steuert die App die Wiedergabe selbst:
