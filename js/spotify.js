@@ -14,6 +14,8 @@ const redirectUri = () => location.origin + location.pathname;
 let deviceId = null;
 let player = null;
 let sdkTried = false;
+let gen = 0;
+let chain = Promise.resolve();
 
 export const sp = {
   redirectUri,
@@ -89,19 +91,46 @@ export const sp = {
     });
   },
   activate() { try { player?.activateElement(); } catch {} },
-  async playQuery(query) {
-    await sp.initPlayer();
-    let res = await sp.api('GET', '/search?type=track&limit=1&q=' + encodeURIComponent(query.fielded));
-    let tr = res.tracks?.items?.[0];
-    if (!tr) { res = await sp.api('GET', '/search?type=track&limit=1&q=' + encodeURIComponent(query.plain)); tr = res.tracks?.items?.[0]; }
-    if (!tr) throw new Error('Song nicht gefunden');
-    await sp.api('PUT', '/me/player/play' + (deviceId ? '?device_id=' + deviceId : ''), { uris: [tr.uri] });
-    return tr;
+  /** Suchen + abspielen. Aufrufe werden hintereinander abgearbeitet, ein neuer Song überholt veraltete Anfragen. */
+  playQuery(query) {
+    const my = ++gen;
+    const run = async () => {
+      if (my !== gen) return null; // inzwischen wurde ein neuerer Song angefordert
+      await sp.initPlayer();
+      const tr = await sp.findTrack(query);
+      if (my !== gen) return null;
+      await sp.playUri(tr.uri);
+      return tr;
+    };
+    chain = chain.catch(() => {}).then(run);
+    return chain;
+  },
+  async findTrack(query) {
+    for (const q of [query.fielded, query.plain]) {
+      const res = await sp.api('GET', '/search?type=track&limit=1&q=' + encodeURIComponent(q));
+      const tr = res.tracks?.items?.[0];
+      if (tr) return tr;
+    }
+    throw new Error('Song nicht gefunden');
+  },
+  /** Spielt auf dem Browser-Gerät, sonst auf dem aktiven Gerät; findet notfalls selbst ein Gerät und holt es nach vorn. */
+  async playUri(uri) {
+    const body = { uris: [uri] };
+    const tryPlay = (dev) => sp.api('PUT', '/me/player/play' + (dev ? '?device_id=' + dev : ''), body);
+    try { return await tryPlay(deviceId); } catch (e) {
+      if (e.status !== 404 && e.status !== 502) throw e;
+    }
+    const list = (await sp.api('GET', '/me/player/devices')).devices || [];
+    const dev = list.find((d) => d.is_active) || list.find((d) => d.type === 'Smartphone') || list[0];
+    if (!dev) { const e = new Error('Kein Gerät'); e.status = 404; throw e; }
+    await sp.api('PUT', '/me/player', { device_ids: [dev.id], play: false });
+    await new Promise((r) => setTimeout(r, 500));
+    return tryPlay(dev.id);
   },
   pause: () => sp.api('PUT', '/me/player/pause' + (deviceId ? '?device_id=' + deviceId : '')),
   resume: () => sp.api('PUT', '/me/player/play' + (deviceId ? '?device_id=' + deviceId : '')),
   friendly(e) {
-    if (e.status === 404) return 'Kein Spotify-Gerät aktiv: Öffne die Spotify-App auf diesem Handy, starte kurz einen Song und versuche es nochmal.';
+    if (e.status === 404) return 'Kein Spotify-Gerät gefunden: Öffne die Spotify-App, starte kurz einen Song und tippe dann hier auf „Song starten“.';
     if (e.status === 403) return 'Spotify lehnt das ab (Premium nötig oder Nutzer nicht in deiner Spotify-App freigegeben).';
     return e.message || 'Spotify-Fehler';
   },

@@ -18,6 +18,11 @@ Ohne Spotify zeigt die App Titel/Link, der DJ (Host) spielt ab. Mit Spotify steu
 3. Die App sucht die Songs per Titel/Interpret und spielt sie über den Browser (Chrome/Desktop/Android) oder ein aktives Spotify-Gerät (iPhone: Spotify-App öffnen und einmal einen Song starten).
 Hinweis: Spotify-Apps im „Development Mode“ erlauben nur freigegebene Nutzer (max. 25). **Diese Anbindung konnte hier nicht gegen Spotify getestet werden.**
 
+## Aufbau
+- `js/app.js` – Einstieg, Events. `js/ui/` – `state` (Zustand, Sheets), `views` (Start/Lobby/Spielrahmen), `sheets` (Fenster), `session` (Host/Client/Netz), `commands` (alle `data-do`-Befehle), `render`.
+- `js/room.js` – Spiellogik des Raums (ohne DOM/Netz, testbar). `js/net.js` – PeerJS. `js/spotify.js` – Spotify.
+- `js/games/` – ein Spiel pro Datei, registriert in `index.js` (inkl. Kategorien für den Lobby-Filter).
+
 ## Lokal starten
 ```
 npm run serve      # http://localhost:5180

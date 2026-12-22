@@ -39,3 +39,21 @@ export const IDEAS = [
   { emoji: '🕵️', name: 'Wer bin ich?', text: 'Figur auf der Stirn, Ja/Nein-Fragen, Schluck bei jedem Nein.' },
   { emoji: '🧮', name: 'Kopfrechnen-Duell', text: 'Zwei rechnen um die Wette, der Langsamere trinkt.' },
 ];
+
+/** Kategorien für den Filter in der Lobby */
+export const CATS = [
+  ['all', '🎮 Alle'],
+  ['fast', '⚡ Tempo'],
+  ['quiz', '🧠 Quiz & Raten'],
+  ['party', '🎉 Party'],
+  ['cards', '🃏 Karten & Würfel'],
+  ['role', '🔪 Rollenspiel'],
+];
+const CAT_OF = {
+  ampel: 'fast', zeit: 'fast', tipprennen: 'fast', simon: 'fast', schnick: 'fast',
+  songraten: 'quiz', naeherdran: 'quiz', wahrfalsch: 'quiz', quiz: 'quiz', kategorien: 'quiz', mehrheit: 'quiz',
+  nochnie: 'party', wuerdeeher: 'party', wahrheitpflicht: 'party', luegner: 'party', activity: 'party', hausregeln: 'party', bingo: 'party',
+  maexchen: 'cards', busfahrer: 'cards', hoehertiefer: 'cards', koenig: 'cards', roulette: 'cards',
+  mafia: 'role',
+};
+export const catOf = (id) => CAT_OF[id] || 'party';

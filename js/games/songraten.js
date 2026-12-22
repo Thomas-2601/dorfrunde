@@ -139,12 +139,13 @@ export default {
   },
   /** Wird vom Host-Handy nach jeder Änderung aufgerufen (Musik steuern) */
   fx(gs, st, api) {
-    if (gs.phase === 'end') { if (!st.stopped) { st.stopped = true; api.sp.ready() && api.sp.pause().catch(() => {}); } return; }
+    if (gs.phase === 'end') { if (!st.stopped) { st.stopped = true; if (api.sp.ready()) api.sp.pause().catch(() => {}); } return; }
     if (gs.dj === 'manual' || !api.sp.ready()) return;
     if (gs.playId !== st.playId) {
       st.playId = gs.playId;
       st.paused = false;
-      api.sp.playQuery(query(gs.song)).catch((e) => api.toast(api.sp.friendly(e)));
+      api.status('⏳ Song wird gestartet …');
+      api.sp.playQuery(query(gs.song)).then((tr) => tr && api.status('🎧 Läuft')).catch((e) => { api.status('⚠️ ' + api.sp.friendly(e)); });
     } else if (gs.phase === 'guess' && !st.paused) { st.paused = true; api.sp.pause().catch(() => {}); }
     else if (gs.phase !== 'guess' && st.paused) { st.paused = false; api.sp.resume().catch(() => {}); }
   },
@@ -171,7 +172,7 @@ export default {
     // DJ-Ansicht
     const peek = !!ui.local.peek;
     const q = encodeURIComponent(`${s.t} ${s.a}`);
-    const musicLine = gs.dj === 'manual' ? `<a class="btn" target="_blank" rel="noopener" href="https://open.spotify.com/search/${q}">▶ In Spotify suchen &amp; abspielen</a>` : `<p class="muted">🎧 Musik wird über Spotify gesteuert (sonst Einstellungen prüfen).</p>`;
+    const musicLine = gs.dj === 'manual' || !ui.spReady ? `<a class="btn" target="_blank" rel="noopener" href="https://open.spotify.com/search/${q}">▶ In Spotify suchen &amp; abspielen</a>` : `<p class="muted">${esc(ui.spStatus || '🎧 Spotify')}</p><button class="btn" data-do="spPlay">▶ Song neu starten</button>`;
     return `<div class="card-stage">${tag}<div class="vinyl ${gs.phase === 'play' ? 'spin' : ''}">🎧</div><h3>Du bist DJ</h3>
       ${gs.phase === 'guess' ? `<h2>${nm(gs.buzzed)} rät!</h2>` : '<p class="muted">Warte auf den Buzzer oder Zuruf …</p>'}
       <button class="btn" data-do="peek">${peek ? `🙈 ${esc(s.t)} – ${esc(s.a)}` : '👁 Lösung ansehen (nur du!)'}</button>${musicLine}
