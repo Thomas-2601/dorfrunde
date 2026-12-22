@@ -1,6 +1,8 @@
 // Optionale Spotify-Anbindung nur für das Spiel "Song-Raten" (Host-Handy).
 // Ohne eigenen Server: OAuth mit PKCE direkt im Browser. Voraussetzungen: Spotify Premium und eine eigene Spotify-App (Client-ID).
 // Spotify-Client-IDs sind nicht geheim. Tokens bleiben nur in diesem Browser (localStorage).
+// Hier die Client-ID der eigenen Spotify-App eintragen (nicht geheim). Dann genügt später ein Klick auf "Anmelden".
+export const DEFAULT_CLIENT_ID = '';
 const K = { client: 'dr.sp.client', tok: 'dr.sp.tok', ver: 'dr.sp.ver' };
 const SCOPES = 'streaming user-read-email user-read-private user-read-playback-state user-modify-playback-state';
 const get = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
@@ -15,7 +17,8 @@ let sdkTried = false;
 
 export const sp = {
   redirectUri,
-  clientId: () => get(K.client) || '',
+  clientId: () => get(K.client) || DEFAULT_CLIENT_ID,
+  builtIn: () => !!DEFAULT_CLIENT_ID,
   setClientId: (id) => set(K.client, String(id).trim()),
   ready: () => !!get(K.tok)?.refresh || !!get(K.tok)?.access,
   logout() { localStorage.removeItem(K.tok); try { player?.disconnect(); } catch {} player = null; deviceId = null; },

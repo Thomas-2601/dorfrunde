@@ -339,14 +339,16 @@ function wheelSheet(mode = 'games') {
 
 function spotifySheet() {
   const on = sp.ready();
+  const setup = !sp.builtIn();
   sheet(`<h2>🎵 Spotify (optional)</h2>
-    <p class="muted">Nur für „Song-Raten“. Ohne Spotify spielt der Host die Songs selbst ab – die App zeigt Titel und Link.</p>
-    <p class="note">Du brauchst <b>Spotify Premium</b> und eine eigene Spotify-App (kostenlos): developer.spotify.com/dashboard → „Create app“ → bei <b>Redirect URI</b> exakt diese Adresse eintragen:</p>
-    <input id="f-redirect" readonly value="${esc(sp.redirectUri())}" onclick="this.select()">
-    <label class="lbl">Client-ID deiner Spotify-App</label><input id="f-client" autocomplete="off" placeholder="z. B. 1a2b3c…" value="${esc(sp.clientId())}">
+    <p class="muted">Nur für „Song-Raten“ und nur auf dem Host-Handy. Ohne Spotify spielst du die Songs selbst ab.</p>
     <p class="muted">Status: ${on ? '✅ angemeldet' : '⚪ nicht angemeldet'}</p>
-    ${on ? `<button class="btn" data-do="spTest">▶ Testsong abspielen</button><button class="btn alt" data-do="spOut">Abmelden</button>` : `<button class="btn big" data-do="spIn">Mit Spotify anmelden</button>`}
-    <p class="muted">Hinweis: Die Anmeldung öffnet Spotify und lädt danach die App neu – am besten <b>vor</b> dem Start der Runde anmelden. Auf dem iPhone läuft der Ton über die Spotify-App (vorher einmal einen Song starten).</p>
+    ${on ? `<button class="btn big" data-do="spTest">▶ Testsong abspielen</button><button class="btn alt" data-do="spOut">Abmelden</button>` : `<button class="btn big" data-do="spIn">Mit Spotify anmelden</button>`}
+    ${setup ? `<details ${on ? '' : 'open'}><summary>Einmalige Einrichtung (Premium nötig)</summary>
+      <p class="note">developer.spotify.com/dashboard → „Create app“ → bei <b>Redirect URI</b> exakt das eintragen:</p>
+      <input id="f-redirect" readonly value="${esc(sp.redirectUri())}" onclick="this.select()">
+      <label class="lbl">Client-ID der Spotify-App</label><input id="f-client" autocomplete="off" placeholder="z. B. 1a2b3c…" value="${esc(sp.clientId())}"></details>` : ''}
+    <p class="muted">Vor der Runde anmelden. Danach in der Spotify-App einmal kurz einen Song starten, damit ein Gerät aktiv ist.</p>
     <button class="btn alt" data-do="close">Schließen</button>`);
 }
 
@@ -354,9 +356,9 @@ const CMD = {
   close: closeSheet,
   spotifySheet,
   async spIn() {
-    const id = $('#f-client').value.trim();
-    if (!id) return toast('Bitte die Client-ID eintragen.');
-    sp.setClientId(id);
+    const f = $('#f-client');
+    if (f?.value.trim()) sp.setClientId(f.value);
+    if (!sp.clientId()) return toast('Bitte die Client-ID eintragen.');
     try { await sp.login(); } catch (e) { toast(e.message); }
   },
   spOut() { sp.logout(); spotifySheet(); },
