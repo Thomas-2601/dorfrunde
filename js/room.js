@@ -1,0 +1,191 @@
+// Raum = Wahrheit des Spiels. Läuft NUR auf dem Host-Handy (oder im Offline-Modus).
+// Kein DOM, kein Netz -> in Node testbar.
+import { getGame } from './games/index.js';
+import { shuffle, pick, rnd, uid, unitText } from './util.js';
+
+export const DEFAULT_SETTINGS = { unit: 'Schluck', level: 2 };
+export const MAX_PLAYERS = 16;
+
+export class Room {
+  constructor({ code = '', settings = {}, timers = { set: (f, ms) => setTimeout(f, ms), clear: (t) => clearTimeout(t) }, now = () => Date.now() } = {}) {
+    this.code = code;
+    this.players = []; // {id,name,phone,online,host}
+    this.hostId = null;
+    this.sips = {};
+    this.settings = { ...DEFAULT_SETTINGS, ...settings };
+    this.gameId = null;
+    this.gs = null;
+    this.opts = {};
+    this.gp = []; // Spieler-IDs, die beim Start des Spiels dabei waren
+    this.run = 0;
+    this.seq = 0;
+    this._subs = new Set();
+    this._timers = new Set();
+    this._t = timers;
+    this.now = now;
+  }
+
+  subscribe(fn) {
+    this._subs.add(fn);
+    return () => this._subs.delete(fn);
+  }
+  emit() {
+    this.seq++;
+    for (const fn of this._subs) fn(this);
+  }
+
+  // ---- Spieler ----
+  _uniqueName(name) {
+    name = String(name || '').trim().slice(0, 16) || 'Spieler';
+    let n = name, i = 2;
+    while (this.players.some((p) => p.name.toLowerCase() === n.toLowerCase())) n = `${name} ${i++}`;
+    return n;
+  }
+  addPlayer({ name, phone = true, host = false, id = uid() }) {
+    if (this.players.length >= MAX_PLAYERS) return null;
+    const p = { id, name: this._uniqueName(name), phone, online: true, host };
+    this.players.push(p);
+    if (host) this.hostId = id;
+    this.emit();
+    return p;
+  }
+  /** Handy-Spieler tritt bei oder verbindet sich neu (gleiche id). */
+  joinPhone({ id, name }) {
+    const ex = id && this.players.find((p) => p.id === id && p.phone && !p.host);
+    if (ex) {
+      ex.online = true;
+      this.emit();
+      return ex;
+    }
+    return this.addPlayer({ name, phone: true });
+  }
+  setOnline(id, online) {
+    const p = this.players.find((x) => x.id === id);
+    if (p && !p.host && p.online !== online) {
+      p.online = online;
+      this.emit();
+    }
+  }
+  removePlayer(id) {
+    if (id === this.hostId) return;
+    this.players = this.players.filter((p) => p.id !== id);
+    this.emit();
+  }
+  setSettings(s) {
+    Object.assign(this.settings, s);
+    this.emit();
+  }
+  resetSips() {
+    this.sips = {};
+    this.emit();
+  }
+
+  // ---- Spiele ----
+  activePlayers(game) {
+    return this.players.filter((p) => p.online && (game.phones !== 'required' || p.phone));
+  }
+  canStart(id) {
+    const g = getGame(id);
+    if (!g) return { ok: false, reason: 'Unbekanntes Spiel' };
+    const n = this.activePlayers(g).length;
+    if (n < g.min) {
+      const why = g.phones === 'required' ? `Mindestens ${g.min} Spieler mit eigenem Handy nötig` : `Mindestens ${g.min} Spieler nötig`;
+      return { ok: false, reason: why };
+    }
+    if (g.max && n > g.max) return { ok: false, reason: `Höchstens ${g.max} Spieler` };
+    return { ok: true, n };
+  }
+  startGame(id, opts = {}) {
+    const chk = this.canStart(id);
+    if (!chk.ok) return chk;
+    const g = getGame(id);
+    this._clearTimers();
+    this.gameId = id;
+    this.run++;
+    this.opts = { ...Object.fromEntries((g.settings || []).map((s) => [s.key, s.def])), ...opts };
+    this.gp = this.activePlayers(g).map((p) => p.id);
+    this.gs = g.init(this._ctx());
+    this.emit();
+    return { ok: true };
+  }
+  stopGame() {
+    this._clearTimers();
+    this.gameId = null;
+    this.gs = null;
+    this.gp = [];
+    this.emit();
+  }
+  dispatch(from, action) {
+    if (!this.gameId || !action || typeof action !== 'object') return;
+    if (!this.players.some((p) => p.id === from)) return;
+    this._act({ ...action, from });
+  }
+  _act(a) {
+    const g = getGame(this.gameId);
+    try {
+      g.act(this.gs, a, this._ctx());
+    } catch (e) {
+      console.error('Spiel-Fehler', e);
+      return;
+    }
+    this.emit();
+  }
+  _clearTimers() {
+    for (const t of this._timers) this._t.clear(t);
+    this._timers.clear();
+  }
+  _ctx() {
+    const room = this;
+    return {
+      players: this.gp.map((id) => this.players.find((p) => p.id === id)).filter(Boolean),
+      ids: this.gp,
+      hostId: this.hostId,
+      settings: this.settings,
+      opts: this.opts,
+      now: () => this.now(),
+      rnd, pick, shuffle,
+      isHost: (id) => id === room.hostId,
+      online: (id) => !!room.players.find((p) => p.id === id && p.online),
+      name: (id) => room.players.find((p) => p.id === id)?.name ?? '?',
+      u: (n) => unitText(n, room.settings.unit),
+      drink(id, n = 1) {
+        room.sips[id] = (room.sips[id] || 0) + n;
+      },
+      after(ms, name, data = {}) {
+        const run = room.run;
+        const t = room._t.set(() => {
+          room._timers.delete(t);
+          if (room.run !== run || !room.gameId) return; // veraltet (anderes Spiel)
+          room._act({ type: 'timer', name, from: null, ...data });
+        }, ms);
+        room._timers.add(t);
+      },
+    };
+  }
+
+  snapshot() {
+    const g = this.gameId && getGame(this.gameId);
+    const gs = g ? (g.pub ? g.pub(this.gs, this._ctx()) : this.gs) : null;
+    return JSON.parse(
+      JSON.stringify({
+        seq: this.seq, code: this.code, hostId: this.hostId, settings: this.settings,
+        players: this.players, sips: this.sips, gameId: this.gameId, run: this.run,
+        opts: this.opts, gp: this.gp, gs,
+      })
+    );
+  }
+
+  // ---- Speichern/Wiederherstellen (Lobby-Daten, nicht das laufende Spiel) ----
+  toSave() {
+    return { code: this.code, players: this.players.map(({ id, name, phone, host }) => ({ id, name, phone, host })), sips: this.sips, settings: this.settings };
+  }
+  static restore(d, extra = {}) {
+    const r = new Room({ code: d.code, settings: d.settings, ...extra });
+    r.sips = d.sips || {};
+    for (const p of d.players || []) {
+      r.players.push({ ...p, online: p.host || !p.phone });
+      if (p.host) r.hostId = p.id;
+    }
+    return r;
+  }
+}

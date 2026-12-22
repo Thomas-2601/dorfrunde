@@ -1,0 +1,139 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Room } from '../js/room.js';
+import { GAMES } from '../js/games/index.js';
+
+// Fake-Timer: wir lösen Timer manuell aus
+function mk(n = 3, phoneLocal = false) {
+  const queue = [];
+  const room = new Room({ code: 'TEST', timers: { set: (f, ms) => { const t = { f, ms }; queue.push(t); return t; }, clear: (t) => { const i = queue.indexOf(t); if (i >= 0) queue.splice(i, 1); } } });
+  room.addPlayer({ name: 'Host', host: true });
+  for (let i = 1; i < n; i++) room.addPlayer({ name: 'P' + i, phone: !phoneLocal });
+  const fire = () => { const t = queue.shift(); t.f(); return t; };
+  return { room, queue, fire };
+}
+
+test('jedes Spiel startet und rendert eine View', () => {
+  for (const g of GAMES) {
+    const { room } = mk(4);
+    const r = room.startGame(g.id);
+    assert.ok(r.ok, g.id + ' ' + r.reason);
+    const snap = room.snapshot();
+    const ui = { me: room.hostId, isHost: true, name: (id) => room.players.find((p) => p.id === id).name, u: (n) => n + ' S', local: {}, vibrate() {} };
+    const html = g.view(snap.gs, ui);
+    assert.ok(typeof html === 'string' && html.length > 20, g.id);
+  }
+});
+
+test('Ampel: kompletter Rundenablauf', () => {
+  const { room, fire } = mk(3);
+  room.startGame('ampel', { rounds: 2 });
+  const [a, b, c] = room.players.map((p) => p.id);
+  fire(); // begin
+  assert.equal(room.gs.phase, 'wait');
+  room.dispatch(b, { type: 'tap', ms: 0 }); // zu früh
+  assert.equal(room.gs.taps[b], 'early');
+  while (room.gs.phase === 'wait') fire();
+  assert.equal(room.gs.phase, 'go');
+  assert.equal(room.gs.light, 'green');
+  room.dispatch(a, { type: 'tap', ms: 250 });
+  assert.equal(room.snapshot().gs.taps[a], 'x'); // Zeit versteckt
+  assert.equal(room.snapshot().gs.steps, undefined);
+  room.dispatch(c, { type: 'tap', ms: 400 });
+  assert.equal(room.gs.phase, 'result');
+  assert.equal(room.gs.res.winner, a);
+  assert.equal(room.gs.res.loser, c);
+  assert.equal(room.sips[b], 2);
+  assert.equal(room.sips[c], 1);
+  room.dispatch(c, { type: 'next' }); // kein Host -> ignoriert
+  assert.equal(room.gs.phase, 'result');
+  room.dispatch(room.hostId, { type: 'next' });
+  assert.equal(room.gs.round, 2);
+});
+
+test('Ampel: Nicht-Tipper trinken nach Timeout; Fake-Taps/NaN zählen als zu früh', () => {
+  const { room, fire } = mk(2);
+  room.startGame('ampel');
+  fire();
+  while (room.gs.phase === 'wait') fire();
+  const [a, b] = room.players.map((p) => p.id);
+  room.dispatch(a, { type: 'tap', ms: 'abc' });
+  assert.equal(room.gs.taps[a], 'early');
+  fire(); // timeout
+  assert.equal(room.gs.phase, 'result');
+  assert.deepEqual(room.gs.res.miss, [b]);
+});
+
+test('Wer würde eher: Abstimmung und Auswertung', () => {
+  const { room } = mk(3);
+  room.startGame('wuerdeeher', { mode: 'each' });
+  const [a, b, c] = room.players.map((p) => p.id);
+  room.dispatch(a, { type: 'vote', to: b });
+  assert.equal(room.snapshot().gs.votes[a], 1); // geheim
+  room.dispatch(a, { type: 'vote', to: c }); // doppelt ignoriert
+  room.dispatch(b, { type: 'vote', to: b });
+  room.dispatch(c, { type: 'vote', to: a });
+  assert.equal(room.gs.phase, 'result');
+  assert.equal(room.sips[b], 2);
+  assert.equal(room.sips[a], 1);
+});
+
+test('Ich hab noch nie: Markieren nur für sich selbst (Host für alle)', () => {
+  const { room } = mk(3);
+  room.startGame('nochnie');
+  const [h, a, b] = room.players.map((p) => p.id);
+  room.dispatch(a, { type: 'mark', pid: b }); // verboten
+  assert.equal(room.gs.mark[b], undefined);
+  room.dispatch(a, { type: 'mark' });
+  room.dispatch(h, { type: 'mark', pid: b });
+  room.dispatch(h, { type: 'next' });
+  assert.equal(room.sips[a], 1);
+  assert.equal(room.sips[b], 1);
+});
+
+test('Kategorien: Timeout trinkt und wechselt Kategorie; veralteter Timer wirkt nicht', () => {
+  const { room, fire, queue } = mk(2, true);
+  room.startGame('kategorien');
+  const first = room.gs.ids[room.gs.turn];
+  const tid = room.gs.tid;
+  fire();
+  assert.equal(room.sips[first], 1);
+  assert.equal(room.gs.tid, tid + 1);
+  assert.equal(queue.length, 1);
+  room.dispatch(room.hostId, { type: 'ok' });
+  assert.equal(room.gs.tid, tid + 2);
+});
+
+test('Höher/Tiefer läuft ohne Fehler durch viele Züge', () => {
+  const { room } = mk(3, true);
+  room.startGame('hoehertiefer');
+  for (let i = 0; i < 200; i++) {
+    const h = room.hostId;
+    if (room.gs.phase === 'guess') room.dispatch(h, { type: i % 2 ? 'guess' : 'guess', dir: i % 3 ? 'hi' : 'lo' });
+    else room.dispatch(h, { type: 'next' });
+  }
+  assert.ok(Object.values(room.sips).reduce((a, b) => a + b, 0) > 0);
+});
+
+test('Wahrheit oder Pflicht: Ablauf', () => {
+  const { room } = mk(3, true);
+  room.startGame('wahrheitpflicht');
+  room.dispatch(room.hostId, { type: 'pick', kind: 'dare' });
+  assert.equal(room.gs.phase, 'card');
+  room.dispatch(room.hostId, { type: 'pass' });
+  assert.equal(room.gs.phase, 'pick');
+  assert.equal(Object.values(room.sips)[0], 2);
+});
+
+test('Raum: Phone-Spiele ignorieren Spieler ohne Handy; Wiederverbinden behält ID', () => {
+  const { room } = mk(3, true);
+  assert.equal(room.canStart('ampel').ok, false);
+  const p = room.joinPhone({ name: 'Anna' });
+  room.setOnline(p.id, false);
+  assert.equal(room.joinPhone({ id: p.id, name: 'egal' }).id, p.id);
+  assert.equal(room.players.filter((x) => x.name === 'Anna').length, 1);
+  const saved = JSON.parse(JSON.stringify(room.toSave()));
+  const r2 = Room.restore(saved);
+  assert.equal(r2.players.length, room.players.length);
+  assert.equal(r2.players.find((x) => x.id === p.id).online, false);
+});

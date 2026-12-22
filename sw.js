@@ -1,0 +1,26 @@
+// Service Worker: Netzwerk zuerst (Updates sofort), Cache als Offline-Rückfall.
+const CACHE = 'dorfrunde-v1';
+const SHELL = [
+  './', 'index.html', 'manifest.webmanifest', 'css/app.css',
+  'js/app.js', 'js/room.js', 'js/net.js', 'js/util.js',
+  'js/games/index.js', 'js/games/content.js', 'js/games/ampel.js', 'js/games/nochnie.js', 'js/games/wuerdeeher.js',
+  'js/games/wahrheitpflicht.js', 'js/games/kategorien.js', 'js/games/hoehertiefer.js',
+  'js/vendor/peerjs.min.js', 'js/vendor/qrcode.js',
+  'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
+];
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', (e) => {
+  const r = e.request;
+  if (r.method !== 'GET' || new URL(r.url).origin !== location.origin) return;
+  e.respondWith(
+    fetch(r).then((res) => {
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(r, copy)); }
+      return res;
+    }).catch(() => caches.match(r, { ignoreSearch: true }).then((m) => m || caches.match('index.html')))
+  );
+});
