@@ -163,9 +163,10 @@ export class Room {
     };
   }
 
-  snapshot() {
+  /** Schnappschuss für einen Spieler (viewer): Spiele mit pub() können Geheimes pro Spieler ausblenden. */
+  snapshot(viewer = null) {
     const g = this.gameId && getGame(this.gameId);
-    const gs = g ? (g.pub ? g.pub(this.gs, this._ctx()) : this.gs) : null;
+    const gs = g ? (g.pub ? g.pub(this.gs, this._ctx(), viewer) : this.gs) : null;
     return JSON.parse(
       JSON.stringify({
         seq: this.seq, code: this.code, hostId: this.hostId, settings: this.settings,

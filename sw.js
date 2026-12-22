@@ -1,10 +1,10 @@
 // Service Worker: Netzwerk zuerst (Updates sofort), Cache als Offline-Rückfall.
-const CACHE = 'dorfrunde-v1';
+const CACHE = 'dorfrunde-v2';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/room.js', 'js/net.js', 'js/util.js',
   'js/games/index.js', 'js/games/content.js', 'js/games/ampel.js', 'js/games/nochnie.js', 'js/games/wuerdeeher.js',
-  'js/games/wahrheitpflicht.js', 'js/games/kategorien.js', 'js/games/hoehertiefer.js',
+  'js/games/wahrheitpflicht.js', 'js/games/kategorien.js', 'js/games/hoehertiefer.js', 'js/games/mafia.js',
   'js/vendor/peerjs.min.js', 'js/vendor/qrcode.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
 ];

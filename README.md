@@ -3,7 +3,7 @@
 Saufspiele-Sammlung als **PWA** (installierbar, offlinefähig). Ein Handy hostet die Runde, alle anderen steigen per **QR-Code** oder 4-stelligem Code mit ihrem eigenen Handy ein. Es gibt keinen eigenen Server: Spieldaten laufen per WebRTC direkt zwischen den Handys (Vermittlung über den kostenlosen PeerJS-Broker).
 
 ## Spiele
-Ampel-Reaktion · Ich hab noch nie · Wer würde eher …? · Wahrheit oder Pflicht · Kategorien-Kette · Höher oder Tiefer – dazu eine Liste mit Ideen in [docs/SPIELIDEEN.md](docs/SPIELIDEEN.md).
+Ampel-Reaktion · Dorf-Mafia · Ich hab noch nie · Wer würde eher …? · Wahrheit oder Pflicht · Kategorien-Kette · Höher oder Tiefer – dazu eine Liste mit Ideen in [docs/SPIELIDEEN.md](docs/SPIELIDEEN.md).
 
 ## Lokal starten
 ```
@@ -34,7 +34,7 @@ export default {
   settings: [{ key: 'rounds', label: 'Runden', def: 5, options: [{ v: 5, l: '5' }] }],   // optional
   init(ctx) { return { ids: [...ctx.ids] /* JSON-Zustand */ }; },
   act(gs, a, ctx) { /* a = {type, from, …}; gs direkt ändern */ },
-  pub(gs) { return gs; },                      // optional: Geheimes entfernen
+  pub(gs, ctx, viewerId) { return gs; },       // optional: Geheimes pro Spieler ausblenden
   view(gs, ui) { return `<div>HTML-String mit data-act="aktion"</div>`; },
 };
 ```

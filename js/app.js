@@ -173,8 +173,8 @@ function startHost(name, restore) {
   keepAwake();
 }
 function onRoom() {
-  S.snap = S.room.snapshot();
-  S.net?.broadcast(S.snap);
+  S.snap = S.room.snapshot(S.me);
+  S.net?.broadcast((pid) => S.room.snapshot(pid));
   LS.set('host', S.room.toSave());
   render();
 }

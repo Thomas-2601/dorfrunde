@@ -78,8 +78,9 @@ export class HostNet {
     conn.on('close', gone);
     conn.on('error', gone);
   }
-  broadcast(snap) {
-    for (const c of this.conns.values()) if (c.open) c.send({ t: 'snap', snap });
+  /** snapFn(pid) liefert den Schnappschuss für genau diesen Spieler */
+  broadcast(snapFn) {
+    for (const [pid, c] of this.conns) if (c.open) c.send({ t: 'snap', snap: snapFn(pid) });
   }
   kick(pid) {
     const c = this.conns.get(pid);

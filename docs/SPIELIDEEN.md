@@ -8,13 +8,13 @@ Status: ✅ gebaut · 💡 Idee. **Typ**: 📱 jeder braucht ein Handy · 🖥�
 | ✅ 🚦 Ampel-Reaktion | 📱 | Rot/Gelb nicht tippen, Grün schnell tippen. Langsamster und Fehlstarter trinken. |
 | ✅ 🙈 Ich hab noch nie | 🖥️ | Dorf-Edition, Handys markieren sich selbst, Schluck-Statistik. |
 | ✅ 👉 Wer würde eher …? | 📱 | Geheime Abstimmung, Stimmen = Schlücke. |
+| ✅ 🔪 Dorf-Mafia | 📱 | Geheime Rollen (Mafia, Doktor, Kommissar), App als Spielleiter, ab 4 Spieler. |
 | ✅ 🎭 Wahrheit oder Pflicht | 🖥️ | Reihum, drei Schärfegrade. |
 | ✅ 🔗 Kategorien-Kette | 🖥️ | Reihum nennen, Zeitlimit, nichts doppelt. |
 | ✅ 🃏 Höher oder Tiefer | 🖥️ | Serie riskieren oder verteilen. |
 
 ## Ideen mit Handys (Multiplayer)
 - 💡 **Näher dran** – Alle schätzen eine Zahl (Einwohner, Biergehalt, Jahreszahl). Wer am weitesten daneben liegt, trinkt.
-- 💡 **Dorf-Mafia / Werwolf** – Geheime Rollen auf dem Handy, Nachtphase per Antippen, Moderator ist die App.
 - 💡 **Fingerduell** – Zwei fordern sich heraus, wer zuerst auf Grün drückt, gewinnt. Turnier-Bracket.
 - 💡 **Lügner** – Jeder bekommt eine Aussage, muss sie erzählen; die anderen stimmen ab: Wahrheit oder Lüge?
 - 💡 **Wer bin ich?** – Name auf der Stirn (Handy hochhalten), Ja/Nein-Fragen, Schluck bei jedem „Nein“.

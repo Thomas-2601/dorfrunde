@@ -18,7 +18,7 @@ test('jedes Spiel startet und rendert eine View', () => {
     const { room } = mk(4);
     const r = room.startGame(g.id);
     assert.ok(r.ok, g.id + ' ' + r.reason);
-    const snap = room.snapshot();
+    const snap = room.snapshot(room.hostId);
     const ui = { me: room.hostId, isHost: true, name: (id) => room.players.find((p) => p.id === id).name, u: (n) => n + ' S', local: {}, vibrate() {} };
     const html = g.view(snap.gs, ui);
     assert.ok(typeof html === 'string' && html.length > 20, g.id);
@@ -136,4 +136,60 @@ test('Raum: Phone-Spiele ignorieren Spieler ohne Handy; Wiederverbinden behält 
   const r2 = Room.restore(saved);
   assert.equal(r2.players.length, room.players.length);
   assert.equal(r2.players.find((x) => x.id === p.id).online, false);
+});
+
+test('Dorf-Mafia: Rollen geheim, Nacht, Abstimmung, Sieg', () => {
+  const { room, fire } = mk(6);
+  room.startGame('mafia');
+  const ids = room.players.map((p) => p.id);
+  const gs = room.gs;
+  const by = (r) => ids.filter((i) => gs.roles[i] === r);
+  assert.equal(by('mafia').length, 1);
+  assert.equal(by('doc').length, 1);
+  assert.equal(by('sheriff').length, 1);
+  const [maf] = by('mafia'), [doc] = by('doc'), [sher] = by('sheriff'), vill = by('villager');
+  // Geheimhaltung pro Spieler
+  const sv = room.snapshot(vill[0]).gs;
+  assert.equal(sv.roles[maf], undefined);
+  assert.equal(sv.roles[vill[0]], 'villager');
+  assert.equal(room.snapshot(maf).gs.roles[maf], 'mafia');
+  ids.forEach((i) => room.dispatch(i, { type: 'ready' }));
+  assert.equal(gs.phase, 'night');
+  // Mafia kann keine Mafia wählen, Dorfbewohner kann nicht töten
+  room.dispatch(vill[0], { type: 'kill', to: vill[1] });
+  assert.deepEqual(gs.night.kills, {});
+  room.dispatch(maf, { type: 'kill', to: vill[0] });
+  room.dispatch(doc, { type: 'save', to: vill[0] });
+  room.dispatch(sher, { type: 'inspect', to: maf });
+  assert.equal(room.snapshot(sher).gs.inspections[0].mafia, true);
+  assert.equal(room.snapshot(vill[1]).gs.inspections.length, 0);
+  assert.equal(gs.phase, 'night'); // Mindestdauer noch nicht um
+  fire(); // nightmin
+  assert.equal(gs.phase, 'dawn');
+  assert.equal(gs.last.saved, true);
+  assert.equal(gs.alive[vill[0]], true);
+  room.dispatch(room.hostId, { type: 'next' });
+  assert.equal(gs.phase, 'vote');
+  assert.equal(room.snapshot(vill[1]).gs.votes[maf], undefined);
+  for (const i of ids) room.dispatch(i, { type: 'vote', to: maf });
+  assert.equal(gs.phase, 'end');
+  assert.equal(gs.winner, 'village');
+  assert.equal(room.sips[maf], 5); // 2 (raus) + 3 (Verlierer)
+});
+
+test('Dorf-Mafia: Mafia gewinnt bei Gleichstand der Köpfe', () => {
+  const { room, fire } = mk(4);
+  room.startGame('mafia');
+  const ids = room.players.map((p) => p.id);
+  const gs = room.gs;
+  const maf = ids.find((i) => gs.roles[i] === 'mafia');
+  const vill = ids.filter((i) => i !== maf);
+  ids.forEach((i) => room.dispatch(i, { type: 'ready' }));
+  room.dispatch(maf, { type: 'kill', to: vill[0] });
+  fire();
+  assert.equal(gs.alive[vill[0]], false);
+  room.dispatch(room.hostId, { type: 'next' });
+  for (const i of [maf, vill[1], vill[2]]) room.dispatch(i, { type: 'vote', to: i === maf ? vill[1] : 'none' });
+  // 1 Stimme -> vill[1] fliegt raus -> 1 Mafia vs 1 Dorf = Mafia gewinnt
+  assert.equal(gs.winner, 'mafia');
 });
