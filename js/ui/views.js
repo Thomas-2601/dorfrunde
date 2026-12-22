@@ -6,6 +6,8 @@ import { sp } from '../spotify.js';
 import { S, LS, attr } from './state.js';
 import { sendAction } from './session.js';
 
+const TAGLINES = ['Prost, ihr Helden!', 'Kurz, laut, lustig.', 'Heute wird nicht geschlafen.', 'Wasser nicht vergessen! 💧', 'Auf die Dorfgemeinschaft!', 'Eine Runde geht noch.', 'Niemand ist hier zum Aufpassen.'];
+const TAGLINE = TAGLINES[Math.floor(Math.random() * TAGLINES.length)];
 const LEVELS = [[1, '😇 Harmlos'], [2, '😏 Normal'], [3, '🔥 Scharf']];
 
 export function banner() {
@@ -25,7 +27,7 @@ export function homeHtml() {
     resume.push(`<button class="resume" data-do="resumeClient">▶️ Zurück in Raum ${esc(savedClient.code)} <small>als ${esc(savedClient.name)}</small></button>`);
   return `<div class="home">
     <div class="logo">🍻</div><h1>Dorfrunde</h1>
-    <p class="sub">Die Saufspiele-Sammlung fürs Dorffest.<br>Ein Handy reicht – oder alle machen mit.</p>
+    <p class="sub">Die Saufspiele-Sammlung fürs Dorffest.<br>Ein Handy reicht – oder alle machen mit.<br><b class="tagline">${TAGLINE}</b></p>
     <div class="stack">
       ${resume.join('')}
       <button class="btn big" data-do="hostSheet">🍻 Neue Runde starten</button>

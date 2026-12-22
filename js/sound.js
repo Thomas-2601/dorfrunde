@@ -17,3 +17,10 @@ export function tone(freq, ms = 280, type = 'sine') {
     o.stop(t + ms / 1000 + 0.05);
   } catch {}
 }
+
+const seq = (notes, type = 'sawtooth', gap = 0.22) => notes.forEach(([f, ms], i) => setTimeout(() => tone(f, ms, type), i * gap * 1000));
+/** Trauer-Posaune: wah wah wah waaah */
+export const sadTrombone = () => seq([[233, 330], [220, 330], [208, 330], [196, 900]], 'sawtooth', 0.38);
+/** Kleine Fanfare */
+export const fanfare = () => seq([[392, 160], [523, 160], [659, 160], [784, 520]], 'square', 0.14);
+export const pop = () => tone(880, 90, 'triangle');

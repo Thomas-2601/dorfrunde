@@ -243,3 +243,11 @@ textarea.txt:focus{outline:none;border-color:var(--acc)}
 .bottle{position:absolute;left:50%;top:50%;font-size:5rem;margin:-45px 0 0 -35px;transform:rotate(var(--a,0deg));transform-origin:50% 50%}
 .bottle.spinning{animation:bottle 3.4s cubic-bezier(.15,.7,.2,1) both}
 @keyframes bottle{from{transform:rotate(0)}to{transform:rotate(var(--a))}}
+
+/* Farb-Chaos, Konfetti */
+.chaos{font-size:clamp(4rem,22vw,7rem);font-weight:900;text-align:center;letter-spacing:.04em;margin:6px 0;text-shadow:0 4px 20px #0008}
+.chaosbtn{padding:22px 8px!important}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:70;overflow:hidden}
+#confetti i{position:absolute;top:-20px;width:10px;height:16px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.tagline{display:inline-block;margin-top:6px;color:var(--acc)}

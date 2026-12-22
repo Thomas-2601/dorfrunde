@@ -638,3 +638,43 @@ test('Song-Raten: Auswahl Ballermann/International', () => {
   room.startGame('songraten', { pool: 'intl', dj: 'manual', rounds: 3 });
   assert.ok(room.gs.deck.every((x) => !/🇩🇪|🇦🇹/.test(x.g)));
 });
+
+test('Nicht lachen, Farb-Chaos, Ex-Duell', () => {
+  let { room } = mk(3);
+  room.startGame('nichtlachen', { rounds: 1 });
+  const [h, a] = room.players.map((p) => p.id);
+  room.dispatch(h, { type: 'punch' });
+  room.dispatch(a, { type: 'laugh', pid: a });
+  room.dispatch(h, { type: 'laugh', pid: h });
+  assert.equal(room.gs.laughed.length, 2);
+  room.dispatch(h, { type: 'laugh', pid: h }); // wieder abwählen
+  room.dispatch(h, { type: 'next' });
+  assert.equal(room.sips[a], 1);
+  assert.equal(room.sips[h], undefined);
+  assert.equal(room.gs.phase, 'end');
+  ({ room } = mk(2, true));
+  room.startGame('farbchaos');
+  const cur = room.gs.ids[0];
+  room.dispatch(room.hostId, { type: 'start' });
+  room.dispatch(cur, { type: 'pick', c: room.gs.q.i });
+  assert.equal(room.gs.scores[cur], 1);
+  room.dispatch(cur, { type: 'pick', c: (room.gs.q.i + 1) % 4 });
+  assert.equal(room.gs.scores[cur], 0);
+  ({ room } = mk(3));
+  room.startGame('exduell', { rounds: 1 });
+  const [x, y] = room.gs.pair;
+  room.dispatch(room.hostId, { type: 'go' });
+  room.dispatch(x, { type: 'fin', pid: x });
+  room.dispatch(y, { type: 'fin', pid: x }); // fremden Namen tippen darf nur der Host
+  assert.equal(room.gs.phase, 'run');
+  room.dispatch(y, { type: 'fin', pid: y });
+  assert.equal(room.gs.phase, 'result');
+  assert.ok(room.sips[room.gs.res.l] >= 1);
+});
+
+test('alle UI-Module lassen sich laden (Syntax-Check)', async () => {
+  for (const f of ['state', 'render', 'views', 'sheets', 'session', 'commands']) await import(`../js/ui/${f}.js`);
+  await import('../js/sound.js');
+  await import('../js/mic.js');
+  await import('../js/spotify.js');
+});

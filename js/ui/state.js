@@ -27,3 +27,19 @@ export function toast(msg) {
   clearTimeout(toastT);
   toastT = setTimeout(() => t.classList.remove('show'), 3200);
 }
+
+/** Bunte Schnipsel regnen lassen (Sieg-/Ende-Feier) */
+export function confetti() {
+  let box = $('#confetti');
+  if (!box) { box = document.createElement('div'); box.id = 'confetti'; document.body.appendChild(box); }
+  const colors = ['#ffb938', '#ff4fa3', '#35e07a', '#3b82f6', '#a855f7', '#ffd23f'];
+  for (let i = 0; i < 70; i++) {
+    const p = document.createElement('i');
+    p.style.left = Math.random() * 100 + '%';
+    p.style.background = colors[i % colors.length];
+    p.style.animationDuration = 2.2 + Math.random() * 2 + 's';
+    p.style.animationDelay = Math.random() * 0.6 + 's';
+    box.appendChild(p);
+    setTimeout(() => p.remove(), 5200);
+  }
+}

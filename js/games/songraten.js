@@ -137,6 +137,8 @@ function load(gs) {
   gs.playId++;
   gs.phase = 'play';
 }
+// Kurze Verlierer-Songs (laufen ca. 6 Sekunden, nur mit Spotify)
+const LOSER = [['Another One Bites the Dust', 'Queen'], ['Hit the Road Jack', 'Ray Charles'], ['Bye Bye Bye', '*NSYNC'], ['Highway to Hell', 'AC/DC']];
 const query = (s) => ({ fielded: `track:${s.t} artist:${s.a}`, plain: `${s.t} ${s.a}` });
 
 export default {
@@ -159,10 +161,11 @@ export default {
   settings: [
     { key: 'rounds', label: 'Songs', def: 8, options: [{ v: 5, l: '5' }, { v: 8, l: '8' }, { v: 12, l: '12' }, { v: 20, l: '20' }] },
     { key: 'pool', label: 'Songs', def: 'all', options: [{ v: 'all', l: 'Alle' }, { v: 'de', l: 'Ballermann & Schlager' }, { v: 'intl', l: 'Internationale Hits' }] },
+    { key: 'loser', label: 'Verlierer-Song', def: 'on', options: [{ v: 'on', l: 'An' }, { v: 'off', l: 'Aus' }] },
     { key: 'dj', label: 'Musik', def: 'auto', options: [{ v: 'auto', l: 'Spotify wenn verbunden' }, { v: 'manual', l: 'Ich spiele selbst ab' }] },
   ],
   init(ctx) {
-    const gs = { ids: [...ctx.ids], deck: shuffle(SONGS.filter((x) => ctx.opts.pool === 'de' ? /🇩🇪|🇦🇹/.test(x.g) : ctx.opts.pool === 'intl' ? !/🇩🇪|🇦🇹/.test(x.g) : true)), rounds: Number(ctx.opts.rounds) || 8, dj: ctx.opts.dj, round: 0, playId: 0, scores: {}, hint: 0 };
+    const gs = { ids: [...ctx.ids], deck: shuffle(SONGS.filter((x) => ctx.opts.pool === 'de' ? /🇩🇪|🇦🇹/.test(x.g) : ctx.opts.pool === 'intl' ? !/🇩🇪|🇦🇹/.test(x.g) : true)), rounds: Number(ctx.opts.rounds) || 8, dj: ctx.opts.dj, round: 0, playId: 0, scores: {}, hint: 0, wrongs: 0, loser: ctx.opts.loser !== 'off' };
     load(gs);
     return gs;
   },
@@ -180,6 +183,7 @@ export default {
       gs.phase = 'reveal';
     } else if (a.type === 'wrong' && gs.phase === 'guess') {
       ctx.drink(gs.buzzed, 1);
+      gs.wrongs++;
       gs.locked[gs.buzzed] = 1;
       gs.buzzed = null;
       gs.phase = gs.ids.filter((id) => id !== ctx.hostId && !gs.locked[id]).length ? 'play' : 'reveal';
@@ -204,14 +208,29 @@ export default {
   /** Wird vom Host-Handy nach jeder Änderung aufgerufen (Musik steuern) */
   fx(gs, st, api) {
     if (gs.phase === 'end') { if (!st.stopped) { st.stopped = true; if (api.sp.ready()) api.sp.pause().catch(() => {}); } return; }
-    if (gs.dj === 'manual' || !api.sp.ready()) return;
+    const spOn = gs.dj !== 'manual' && api.sp.ready();
+    // Lustige Töne: falsch geraten, Siegerfanfare, Verlierer-Song wenn keiner den Song kannte
+    if (gs.wrongs !== st.wrongs) { st.wrongs = gs.wrongs; if (gs.wrongs && gs.loser) api.sfx.sad(); }
+    if (gs.phase === 'reveal' && st.reveal !== gs.round) {
+      st.reveal = gs.round;
+      if (gs.res?.winner) { api.sfx.fanfare(); if (spOn && st.paused) { st.paused = false; api.sp.resume().catch(() => {}); } }
+      else if (gs.loser) {
+        if (spOn) {
+          const [t, a] = LOSER[Math.floor(Math.random() * LOSER.length)];
+          api.sp.playQuery({ fielded: `track:${t} artist:${a}`, plain: `${t} ${a}` }).then(() => { clearTimeout(st.tm); st.tm = setTimeout(() => api.sp.pause().catch(() => {}), 6000); }).catch(() => api.sfx.sad());
+        } else api.sfx.sad();
+      }
+      return;
+    }
+    if (!spOn) return;
     if (gs.playId !== st.playId) {
+      clearTimeout(st.tm);
       st.playId = gs.playId;
       st.paused = false;
       api.status('⏳ Song wird gestartet …');
       api.sp.playQuery(query(gs.song)).then((tr) => tr && api.status('🎧 Läuft')).catch((e) => { api.status('⚠️ ' + api.sp.friendly(e)); });
     } else if (gs.phase === 'guess' && !st.paused) { st.paused = true; api.sp.pause().catch(() => {}); }
-    else if (gs.phase !== 'guess' && st.paused) { st.paused = false; api.sp.resume().catch(() => {}); }
+    else if (gs.phase !== 'guess' && gs.phase !== 'reveal' && st.paused) { st.paused = false; api.sp.resume().catch(() => {}); }
   },
   view(gs, ui) {
     const nm = (id) => `<b>${esc(ui.name(id))}</b>`;

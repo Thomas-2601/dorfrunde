@@ -4,7 +4,8 @@ import { getGame } from '../games/index.js';
 import { HostNet, ClientNet } from '../net.js';
 import { esc, makeCode } from '../util.js';
 import { sp } from '../spotify.js';
-import { S, LS, toast, sheet, closeSheet } from './state.js';
+import { S, LS, toast, sheet, closeSheet, confetti } from './state.js';
+import { sadTrombone, fanfare } from '../sound.js';
 import { render } from './render.js';
 import { joinSheet } from './sheets.js';
 
@@ -28,10 +29,20 @@ export function runFx() {
   const g = r.gameId && getGame(r.gameId);
   if (!g?.fx) return;
   if (!S.fx || S.fx.run !== r.run) S.fx = { run: r.run, st: {} };
-  try { g.fx(r.gs, S.fx.st, { sp, toast, status: setSpStatus }); } catch (e) { console.error(e); }
+  try { g.fx(r.gs, S.fx.st, { sp, toast, status: setSpStatus, sfx: { sad: sadTrombone, fanfare } }); } catch (e) { console.error(e); }
 }
-export function onRoom() {
+export function funStuff() {
+  const r = S.room;
+  // Wasser-Erinnerung nach jeweils ~25 getrunkenen Einheiten
+  const total = Object.values(r.sips).reduce((a, b) => a + b, 0), t = Math.floor(total / 25);
+  if (S.waterT === undefined) S.waterT = t;
+  if (t > S.waterT) { S.waterT = t; toast('💧 Wasser-Pause! Alle trinken ein Glas Wasser.'); }
+  // Konfetti + Fanfare, wenn ein Spiel zu Ende ist
+  if (r.gameId && r.gs?.phase === 'end' && S.endRun !== r.run) { S.endRun = r.run; confetti(); fanfare(); navigator.vibrate?.([60, 40, 120]); }
+}
+function onRoom() {
   runFx();
+  funStuff();
   S.snap = S.room.snapshot(S.me);
   S.net?.broadcast((pid) => S.room.snapshot(pid));
   LS.set('host', S.room.toSave());

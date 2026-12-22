@@ -24,9 +24,17 @@ export function gameSheet(id) {
 }
 export function scoresSheet() {
   const snap = S.snap;
-  const rows = [...snap.players].sort((a, b) => (snap.sips[b.id] || 0) - (snap.sips[a.id] || 0))
-    .map((p, i) => `<li><span>${i === 0 && (snap.sips[p.id] || 0) > 0 ? '🏆' : ''} ${esc(p.name)}</span><span>${unitText(snap.sips[p.id] || 0, snap.settings.unit)}</span></li>`).join('');
-  sheet(`<h2>📊 Trink-Statistik</h2><ul class="rank">${rows}</ul>${S.role === 'host' ? `<button class="btn" data-do="resetScores">Zurücksetzen</button>` : ''}<button class="btn alt" data-do="close">Schließen</button>`);
+  const sorted = [...snap.players].sort((a, b) => (snap.sips[b.id] || 0) - (snap.sips[a.id] || 0));
+  const rows = sorted.map((p, i) => `<li><span>${i === 0 && (snap.sips[p.id] || 0) > 0 ? '🏆' : ''} ${esc(p.name)}</span><span>${unitText(snap.sips[p.id] || 0, snap.settings.unit)}</span></li>`).join('');
+  const v = (p) => snap.sips[p.id] || 0;
+  const awards = [];
+  if (sorted.length >= 2 && v(sorted[0]) > 0) {
+    awards.push(`🍺 <b>Trinkkönig:</b> ${esc(sorted[0].name)}`);
+    const last = sorted[sorted.length - 1];
+    if (v(last) < v(sorted[0])) awards.push(`😇 <b>Heilig:</b> ${esc(last.name)}`);
+    if (sorted.length >= 3 && v(sorted[0]) - v(sorted[1]) >= 5) awards.push(`🚰 <b>Wasser-Beauftragte/r:</b> ${esc(sorted[1].name)} bringt ${esc(sorted[0].name)} ein Glas Wasser`);
+  }
+  sheet(`<h2>📊 Trink-Statistik</h2><ul class="rank">${rows}</ul>${awards.length ? `<div class="rulebox"><b>Auszeichnungen</b>${awards.map((a) => `<div class="jk">${a}</div>`).join('')}</div>` : ''}${S.role === 'host' ? `<button class="btn" data-do="resetScores">Zurücksetzen</button>` : ''}<button class="btn alt" data-do="close">Schließen</button>`);
 }
 export async function inviteSheet() {
   sheet(`<h2>📲 Handys einladen</h2><p class="muted">Verbinde …</p>`);
