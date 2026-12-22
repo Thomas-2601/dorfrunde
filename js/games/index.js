@@ -13,6 +13,14 @@ import schnick from './schnick.js';
 import simon from './simon.js';
 import activity from './activity.js';
 import quiz from './quiz.js';
+import klatsch from './klatsch.js';
+import bruell from './bruell.js';
+import stirnraten from './stirnraten.js';
+import bumm from './bumm.js';
+import wuerfel from './wuerfel.js';
+import kopfrechnen from './kopfrechnen.js';
+import heimlich from './heimlich.js';
+import gestaendnis from './gestaendnis.js';
 import sortieren from './sortieren.js';
 import songraten from './songraten.js';
 import naeherdran from './naeherdran.js';
@@ -26,19 +34,16 @@ import bingo from './bingo.js';
 import hausregeln from './hausregeln.js';
 
 export const GAMES = [
-  ampel, mafia, songraten, sortieren, zeit, tipprennen, naeherdran, mehrheit, wahrfalsch, quiz, wuerdeeher, luegner, maexchen, schnick,
+  ampel, mafia, songraten, sortieren, klatsch, bruell, stirnraten, bumm, wuerfel, kopfrechnen, heimlich, gestaendnis, zeit, tipprennen, naeherdran, mehrheit, wahrfalsch, quiz, wuerdeeher, luegner, maexchen, schnick,
   nochnie, wahrheitpflicht, kategorien, activity, simon, hoehertiefer, busfahrer, koenig, roulette, bingo, hausregeln,
 ];
 export const getGame = (id) => GAMES.find((g) => g.id === id);
 
 // Ideen, die noch nicht gebaut sind (werden in der Lobby als "Demnächst" angezeigt)
 export const IDEAS = [
-  { emoji: '🎯', name: 'Heimliche Aufgabe', text: 'Geheime Aufgaben auf dem Handy – wer sie unbemerkt schafft, verteilt.' },
   { emoji: '📳', name: 'Shake-Roulette', text: 'Handys schütteln, das stärkste Zittern trinkt.' },
-  { emoji: '❓', name: 'Wer hat es getan?', text: 'Anonyme Geständnisse sammeln und raten, von wem sie sind.' },
   { emoji: '🏘️', name: 'Dorf-Quiz', text: 'Eigene Fragen zum eigenen Dorf per Textdatei.' },
   { emoji: '🕵️', name: 'Wer bin ich?', text: 'Figur auf der Stirn, Ja/Nein-Fragen, Schluck bei jedem Nein.' },
-  { emoji: '🧮', name: 'Kopfrechnen-Duell', text: 'Zwei rechnen um die Wette, der Langsamere trinkt.' },
 ];
 
 /** Kategorien für den Filter in der Lobby */
@@ -51,10 +56,10 @@ export const CATS = [
   ['role', '🔪 Rollenspiel'],
 ];
 const CAT_OF = {
-  ampel: 'fast', zeit: 'fast', tipprennen: 'fast', simon: 'fast', schnick: 'fast',
-  songraten: 'quiz', naeherdran: 'quiz', wahrfalsch: 'quiz', quiz: 'quiz', kategorien: 'quiz', mehrheit: 'quiz',
+  ampel: 'fast', klatsch: 'fast', bruell: 'fast', bumm: 'fast', kopfrechnen: 'fast', zeit: 'fast', tipprennen: 'fast', simon: 'fast', schnick: 'fast',
+  songraten: 'quiz', stirnraten: 'quiz', gestaendnis: 'party', heimlich: 'party', naeherdran: 'quiz', wahrfalsch: 'quiz', quiz: 'quiz', kategorien: 'quiz', mehrheit: 'quiz',
   nochnie: 'party', sortieren: 'party', wuerdeeher: 'party', wahrheitpflicht: 'party', luegner: 'party', activity: 'party', hausregeln: 'party', bingo: 'party',
-  maexchen: 'cards', busfahrer: 'cards', hoehertiefer: 'cards', koenig: 'cards', roulette: 'cards',
+  maexchen: 'cards', wuerfel: 'cards', busfahrer: 'cards', hoehertiefer: 'cards', koenig: 'cards', roulette: 'cards',
   mafia: 'role',
 };
 export const catOf = (id) => CAT_OF[id] || 'party';

@@ -65,6 +65,10 @@ export const SONGS = [
   { t: 'Can\'t Stop the Feeling!', a: 'Justin Timberlake', d: '10er', g: 'Pop' },
 ];
 
+const wordsOf = (t) => t.replace(/\(.*?\)/g, '').trim().split(/\s+/).length;
+/** Hinweise werden nach und nach freigegeben, vom groben zum feinen */
+const hintList = (s) => [`Jahrzehnt: ${s.d}`, `Stil: ${s.g}`, `Der Titel hat ${wordsOf(s.t)} Wort${wordsOf(s.t) === 1 ? '' : 'e'}`, `Interpret beginnt mit „${s.a[0]}“`, `Titel beginnt mit „${s.t[0]}“`];
+const MAXHINT = 5;
 function load(gs) {
   gs.round++;
   gs.song = gs.deck[(gs.round - 1) % gs.deck.length];
@@ -90,7 +94,7 @@ export default {
     'Der Host ist DJ: Ein bekannter Partysong läuft (über Spotify in der App oder per Link in Spotify).',
     'Wer den Song erkennt, drückt auf „BUZZ“ (ohne Handy ruft er laut).',
     'Der DJ schaut die Lösung an und tippt „Richtig“ oder „Falsch“. Richtig: +1 Punkt und 2 Schlücke verteilen. Falsch: 1 Schluck und raus für diesen Song.',
-    'Kennt keiner den Song, trinken alle 1. Mit Hinweis-Button gibt es Jahrzehnt und Genre.',
+    'Kennt keiner den Song, trinken alle 1. Mit dem Hinweis-Button gibt der DJ nach und nach Jahrzehnt, Stil, Wortanzahl und Anfangsbuchstaben preis.',
     'Der DJ rät nicht mit – er kennt ja die Lösung!',
   ],
   settings: [
@@ -98,7 +102,7 @@ export default {
     { key: 'dj', label: 'Musik', def: 'auto', options: [{ v: 'auto', l: 'Spotify wenn verbunden' }, { v: 'manual', l: 'Ich spiele selbst ab' }] },
   ],
   init(ctx) {
-    const gs = { ids: [...ctx.ids], deck: shuffle(SONGS), rounds: Number(ctx.opts.rounds) || 8, dj: ctx.opts.dj, round: 0, playId: 0, scores: {}, hint: false };
+    const gs = { ids: [...ctx.ids], deck: shuffle(SONGS), rounds: Number(ctx.opts.rounds) || 8, dj: ctx.opts.dj, round: 0, playId: 0, scores: {}, hint: 0 };
     load(gs);
     return gs;
   },
@@ -125,17 +129,17 @@ export default {
       gs.res = { winner: null };
       gs.phase = 'reveal';
     } else if (a.type === 'replay' && gs.phase !== 'reveal') gs.playId++;
-    else if (a.type === 'hint') gs.hint = true;
+    else if (a.type === 'hint') gs.hint = Math.min(MAXHINT, (gs.hint || 0) + 1);
     else if (a.type === 'next' && gs.phase === 'reveal') {
-      gs.hint = false;
+      gs.hint = 0;
       if (gs.round >= gs.rounds) gs.phase = 'end';
       else load(gs);
     }
   },
   // Lösung nur dem Host (DJ) schicken, bis sie aufgedeckt wird
   pub(gs, ctx, v) {
-    const base = { ...gs, deck: [] };
-    return v === ctx.hostId || gs.phase === 'reveal' || gs.phase === 'end' ? base : { ...base, song: { d: gs.song.d, g: gs.song.g } };
+    const base = { ...gs, deck: [], hintTexts: hintList(gs.song).slice(0, gs.hint || 0) };
+    return v === ctx.hostId || gs.phase === 'reveal' || gs.phase === 'end' ? base : { ...base, song: {} };
   },
   /** Wird vom Host-Handy nach jeder Änderung aufgerufen (Musik steuern) */
   fx(gs, st, api) {
@@ -157,7 +161,7 @@ export default {
     }
     const s = gs.song;
     const tag = `<div class="turn-tag">Song ${gs.round}/${gs.rounds}</div>`;
-    const hint = `<p class="muted">Hinweis: ${esc(s.d)} · ${esc(s.g)}</p>`;
+    const hint = (gs.hintTexts || []).length ? `<ul class="hints">${gs.hintTexts.map((h) => `<li>💡 ${esc(h)}</li>`).join('')}</ul>` : '';
     if (gs.phase === 'reveal') {
       const w = gs.res.winner;
       return `<div class="card-stage">${tag}<div class="bigcard" style="--c:#1db954"><small>${esc(s.d)} · ${esc(s.g)}</small><p>${esc(s.t)}</p><span>${esc(s.a)}</span></div>
@@ -167,7 +171,7 @@ export default {
       const me = ui.me;
       const can = gs.phase === 'play' && gs.ids.includes(me) && !gs.locked[me];
       return `<div class="card-stage">${tag}<div class="vinyl ${gs.phase === 'play' ? 'spin' : ''}">🎵</div>${gs.phase === 'guess' ? `<h2>${nm(gs.buzzed)} darf raten!</h2>` : '<h3>Erkennst du den Song?</h3>'}
-        <button class="btn big buzz" ${can ? 'data-act="buzz" data-fast' : 'disabled'}>${gs.locked[me] ? 'Für diesen Song raus' : gs.phase === 'guess' ? 'Warte …' : 'BUZZ!'}</button>${gs.hint ? hint : ''}</div>`;
+        <button class="btn big buzz" ${can ? 'data-act="buzz" data-fast' : 'disabled'}>${gs.locked[me] ? 'Für diesen Song raus' : gs.phase === 'guess' ? 'Warte …' : 'BUZZ!'}</button>${hint}</div>`;
     }
     // DJ-Ansicht
     const peek = !!ui.local.peek;
@@ -177,7 +181,7 @@ export default {
       ${gs.phase === 'guess' ? `<h2>${nm(gs.buzzed)} rät!</h2>` : '<p class="muted">Warte auf den Buzzer oder Zuruf …</p>'}
       <button class="btn" data-do="peek">${peek ? `🙈 ${esc(s.t)} – ${esc(s.a)}` : '👁 Lösung ansehen (nur du!)'}</button>${musicLine}
       ${gs.phase === 'guess' ? '<div class="row2"><button class="btn big" data-act="award">✔ Richtig</button><button class="btn big alt" data-act="wrong">✘ Falsch</button></div>' : `<div class="chips">${gs.ids.filter((id) => id !== ui.hostId && !gs.locked[id]).map((id) => `<button class="chip" data-act="award" data-p='${JSON.stringify({ pid: id })}'>✔ ${esc(ui.name(id))}</button>`).join('')}</div>`}
-      <div class="row2"><button class="btn" data-act="replay">🔁 Nochmal</button><button class="btn" data-act="hint">💡 Hinweis</button></div>${gs.hint ? hint : ''}
+      <div class="row2"><button class="btn" data-act="replay">🔁 Nochmal</button><button class="btn" data-act="hint" ${(gs.hint || 0) >= MAXHINT ? 'disabled' : ''}>💡 Hinweis ${(gs.hint || 0)}/${MAXHINT}</button></div>${hint}
       <button class="btn alt" data-act="giveup">Keiner weiß es</button></div>`;
   },
 };

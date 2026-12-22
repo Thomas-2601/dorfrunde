@@ -3,6 +3,9 @@ import { getGame } from '../games/index.js';
 import { BOOK } from '../rulebook.js';
 import { $, esc } from '../util.js';
 import { sp } from '../spotify.js';
+import { micOn, micOff, listenClaps, measurePeak, beep } from '../mic.js';
+import { judge } from '../games/klatsch.js';
+import { sendAction } from './session.js';
 import { S, LS, sheet, closeSheet, toast } from './state.js';
 import { render } from './render.js';
 import { startHost, doJoin, leave } from './session.js';
@@ -10,6 +13,62 @@ import { nameField, rulesSheet, gameSheet, scoresSheet, inviteSheet, joinSheet, 
 
 export const CMD = {
   close: closeSheet,
+  // ---- Klatsch-Rhythmus / Lautstärke (Mikrofon) ----
+  clapDemo(arg) {
+    const gaps = JSON.parse(arg);
+    const dots = [...document.querySelectorAll('#clap-dots span')];
+    let t = 0;
+    gaps.forEach((g, i) => {
+      t += g;
+      setTimeout(() => { beep(i === 0 ? 660 : 880); dots[i]?.classList.add('lit'); setTimeout(() => dots[i]?.classList.remove('lit'), 180); }, t + 250);
+    });
+  },
+  async clapRec(arg) {
+    const gaps = JSON.parse(arg), out = $('#clap-out');
+    if (!(await micOn())) { toast('Mikrofon nicht erlaubt – nimm „Stattdessen tippen“.'); return; }
+    const on = [];
+    const dots = [...document.querySelectorAll('#clap-dots span')];
+    let finished = false, timer = 0;
+    out.textContent = '🎤 Los – klatsch!';
+    const done = () => {
+      if (finished) return;
+      finished = true; clearTimeout(timer); stop(); micOff();
+      const ok = judge(gaps, on);
+      out.textContent = ok ? '✅ Im Takt!' : `❌ ${on.length} von ${gaps.length} Klatschern`;
+      sendAction({ type: 'attempt', ok, n: on.length });
+    };
+    const total = gaps.reduce((a, b) => a + b, 0);
+    const stop = listenClaps((t) => {
+      on.push(t);
+      dots[on.length - 1]?.classList.add('lit');
+      clearTimeout(timer);
+      if (on.length >= gaps.length) setTimeout(done, 200);
+      else timer = setTimeout(done, Math.max(1800, total));
+    });
+    timer = setTimeout(done, 9000);
+  },
+  clapTap(arg) {
+    const gaps = JSON.parse(arg), out = $('#clap-out');
+    if (!S.local.taps) { S.local.taps = []; out.textContent = '👆 Tippe den Takt auf dieses Feld (Button nochmal drücken)'; }
+    S.local.taps.push(performance.now());
+    const dots = [...document.querySelectorAll('#clap-dots span')];
+    dots[S.local.taps.length - 1]?.classList.add('lit');
+    if (S.local.taps.length >= gaps.length) {
+      const on = S.local.taps; S.local.taps = null;
+      sendAction({ type: 'attempt', ok: judge(gaps, on), n: on.length });
+    }
+  },
+  async loudRec() {
+    const out = $('#clap-out'), bar = $('#loud-bar');
+    if (!(await micOn())) { out.textContent = 'Mikrofon nicht erlaubt – überspringen.'; return; }
+    out.textContent = '🎤 JETZT LAUT SEIN!';
+    const peak = await measurePeak(3000, (l, p) => { if (bar) bar.style.width = Math.min(100, p * 140) + '%'; });
+    micOff();
+    out.textContent = 'Fertig!';
+    sendAction({ type: 'level', v: Math.min(100, peak * 140) });
+  },
+  pause() { S.room.pause(); sp.pause(); },
+  resume() { S.room.resume(); if (sp.ready() && S.room.gameId === 'songraten' && S.room.gs?.phase !== 'guess') sp.resume().catch(() => {}); },
   filter(k) { S.filter = k; render(); },
   spotifySheet,
   async spIn() {

@@ -120,5 +120,9 @@ export function gameHtml() {
   const mix = snap.mix;
   return `<div class="topbar"><div class="gtitle">${g.emoji} ${esc(g.name)}${mix ? ` <small class="muted">${mix.i}/${mix.n}</small>` : ''}</div><div class="gbtns">
     <button class="ibtn" data-do="rules" data-arg="${g.id}" aria-label="Regeln">📖</button><button class="ibtn" data-do="scores" aria-label="Stand">📊</button>
-    ${S.role === 'host' ? `${mix ? `<button class="ibtn" data-do="mixNext" aria-label="Nächstes Spiel">⏭</button>` : ''}<button class="ibtn" data-do="stop" aria-label="Spiel beenden">⏹</button>` : ''}</div></div>${banner()}<div class="game g-${g.id}">${view}</div>`;
+    ${S.role === 'host' ? `<button class="ibtn" data-do="pause" aria-label="Pause">⏸</button>${mix ? `<button class="ibtn" data-do="mixNext" aria-label="Nächstes Spiel">⏭</button>` : ''}<button class="ibtn" data-do="stop" aria-label="Spiel beenden">⏹</button>` : ''}</div></div>${banner()}<div class="game g-${g.id}">${view}</div>${snap.paused ? pauseOverlay() : ''}`;
+}
+
+function pauseOverlay() {
+  return `<div class="pause-ov"><div class="pause-box"><div class="logo">⏸</div><h2>Pause</h2><p class="muted">Kurz durchatmen, etwas trinken (Wasser!) oder Snacks holen.</p>${S.role === 'host' ? '<button class="btn big" data-do="resume">▶ Weiter spielen</button>' : '<p class="muted">Der Host startet gleich wieder …</p>'}</div></div>`;
 }

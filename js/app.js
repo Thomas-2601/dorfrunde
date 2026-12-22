@@ -39,6 +39,7 @@ document.addEventListener('click', (e) => {
   else fireAct(el, e.timeStamp);
 });
 document.addEventListener('input', (e) => {
+  if (e.target.dataset?.local) S.local[e.target.dataset.local] = e.target.value; // Texteingabe bleibt lokal bis zum Abschicken
   if (e.target.id === 'f-code') e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, '');
 });
 document.addEventListener('toggle', (e) => { if (e.target.matches?.('details.settings')) S.setOpen = e.target.open; }, true);

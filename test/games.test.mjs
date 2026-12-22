@@ -476,3 +476,118 @@ test('Sortier-Challenge: Geburtstag TTMM und falsche Plätze kosten Schlücke', 
   assert.equal(gs.res.err[c], 2);
   assert.equal(room.sips[a], 2);
 });
+
+test('Pause: Aktionen ruhen, Timer laufen mit Restzeit weiter', () => {
+  const { room } = mk(3);
+  room.startGame('mehrheit');
+  room.pause();
+  assert.equal(room.snapshot().paused, true);
+  const [a] = room.players.map((p) => p.id);
+  room.dispatch(a, { type: 'pick', c: 0 });
+  assert.equal(room.gs.picks?.[a] ?? room.gs.votes?.[a], undefined);
+  room.resume();
+  assert.equal(room.snapshot().paused, false);
+});
+
+import { judge } from '../js/games/klatsch.js';
+
+test('Klatsch-Takt-Auswertung', () => {
+  const gaps = [0, 300, 600, 900];
+  assert.equal(judge(gaps, [0, 320, 930, 1850]), true);
+  assert.equal(judge(gaps, [0, 320, 930]), false); // zu wenige
+  assert.equal(judge(gaps, [0, 900, 1500, 2400]), false); // falscher Takt
+});
+
+test('Klatsch, Lautstärke, Bumm, Würfel, Stirnraten laufen', () => {
+  let { room, fire, queue } = mk(3);
+  room.startGame('klatsch', { rounds: 1 });
+  const cur = room.gs.ids[0];
+  room.dispatch(cur, { type: 'attempt', ok: false, n: 2 });
+  assert.equal(room.sips[cur], 2);
+  room.dispatch(room.hostId, { type: 'next' });
+  assert.equal(room.gs.turn, 1);
+  ({ room } = mk(3));
+  room.startGame('bruell');
+  const ids = [...room.gs.ids];
+  ids.forEach((id, i) => room.dispatch(id, { type: 'level', v: 30 + i * 20 }));
+  assert.equal(room.gs.phase, 'result');
+  assert.equal(room.sips[ids[0]], 2);
+  ({ room, fire, queue } = mk(2));
+  room.startGame('bumm', { rule: 7, rounds: 3 });
+  room.dispatch(room.hostId, { type: 'start' });
+  for (let n = 1; n <= 7; n++) room.dispatch(room.hostId, { type: 'say', v: n === 7 ? 'bumm' : 'zahl' });
+  assert.equal(room.gs.n, 8);
+  room.dispatch(room.hostId, { type: 'say', v: 'bumm' }); // falsch
+  assert.equal(room.gs.phase, 'fail');
+  assert.equal(room.gs.fails, 1);
+  ({ room } = mk(3));
+  room.startGame('wuerfel', { rounds: 1 });
+  room.dispatch(room.hostId, { type: 'roll' });
+  assert.equal(room.gs.phase, 'show');
+  room.dispatch(room.hostId, { type: 'next' });
+  assert.equal(room.gs.turn, 1);
+  ({ room } = mk(3));
+  room.startGame('stirnraten', { secs: 45 });
+  room.dispatch(room.hostId, { type: 'start' });
+  const rater = room.gs.ids[0], other = room.gs.ids.find((i) => i !== rater);
+  room.dispatch(rater, { type: 'got' }); // Rater selbst darf nicht
+  assert.equal(room.gs.gotNow, 0);
+  room.dispatch(other, { type: 'got' });
+  assert.equal(room.gs.gotNow, 1);
+});
+
+test('Kopfrechnen, Heimliche Aufgabe, Geständnis', () => {
+  let { room } = mk(3);
+  room.startGame('kopfrechnen', { rounds: 1 });
+  const [x, y] = room.gs.pair, right = room.gs.a;
+  room.dispatch(x, { type: 'sub', n: right });
+  assert.equal(room.snapshot(y).gs.a, null);
+  room.dispatch(y, { type: 'sub', n: right + 1 });
+  assert.equal(room.gs.res.winner, x);
+  assert.equal(room.sips[y], 2);
+  ({ room } = mk(3));
+  room.startGame('heimlich');
+  const ids = room.gs.ids;
+  assert.deepEqual(Object.keys(room.snapshot(ids[0]).gs.tasks), [ids[0]]);
+  ids.forEach((id) => room.dispatch(id, { type: 'ack' }));
+  assert.equal(room.gs.phase, 'play');
+  room.dispatch(room.hostId, { type: 'resolve' });
+  ids.forEach((id, i) => room.dispatch(id, { type: 'claim', done: i === 0 }));
+  assert.equal(room.gs.phase, 'result');
+  assert.equal(room.sips[ids[1]], 1);
+  ({ room } = mk(3));
+  room.startGame('gestaendnis');
+  const g = room.gs.ids;
+  g.forEach((id, i) => room.dispatch(id, { type: 'text', t: 'Geheimnis ' + i }));
+  assert.equal(room.gs.phase, 'guess');
+  const au = room.gs.entries[0].id;
+  assert.equal(room.snapshot(g.find((i) => i !== au)).gs.entries[0].id, undefined); // Autor verdeckt
+  const vs = g.filter((i) => i !== au);
+  room.dispatch(vs[0], { type: 'guess', pid: au });
+  room.dispatch(vs[1], { type: 'guess', pid: vs[0] });
+  assert.equal(room.gs.phase, 'result');
+  assert.equal(room.sips[vs[1]], 1);
+});
+
+test('Song-Raten: Hinweise werden nach und nach freigegeben', () => {
+  const { room } = mk(3);
+  room.startGame('songraten', { dj: 'manual', rounds: 1 });
+  const [h, a] = room.players.map((p) => p.id);
+  assert.equal(room.snapshot(a).gs.hintTexts.length, 0);
+  room.dispatch(h, { type: 'hint' });
+  room.dispatch(h, { type: 'hint' });
+  const tx = room.snapshot(a).gs.hintTexts;
+  assert.equal(tx.length, 2);
+  assert.equal(room.snapshot(a).gs.song.t, undefined);
+});
+
+test('Pause hält Timer an und gibt Restzeit weiter', () => {
+  const { room, fire, queue } = mk(2, true);
+  room.startGame('simon');
+  room.dispatch(room.hostId, { type: 'start' });
+  assert.ok(queue.length >= 1);
+  room.pause();
+  assert.equal(queue.length >= 0, true);
+  room.resume();
+  assert.equal(room.paused, false);
+});

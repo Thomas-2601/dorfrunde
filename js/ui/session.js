@@ -112,6 +112,7 @@ export function fireAct(el, ts) {
   let a;
   try { a = { type: el.dataset.act, ...JSON.parse(el.dataset.p || '{}') }; } catch { return; }
   if (el.hasAttribute('data-num')) a.n = Number(S.local.num || NaN); // Zahl vom Ziffernblock
+  if (el.dataset.txt) { a.t = String(S.local[el.dataset.txt] || '').trim(); if (a.t.length < 3) return; S.local[el.dataset.txt] = ''; }
   if (el.hasAttribute('data-fast')) {
     // Reaktionszeit relativ zum Moment, in dem "Grün" angezeigt wurde (siehe ampel.js: local.t0)
     const ms = S.local.t0 ? Math.round(ts - S.local.t0) : 0;

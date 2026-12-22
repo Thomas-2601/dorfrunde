@@ -30,7 +30,7 @@ function load(gs) {
   gs.round++;
   const [q, right, wrong] = gs.deck[(gs.round - 1) % gs.deck.length];
   const opts = shuffle([right, ...wrong]);
-  Object.assign(gs, { q, opts, correct: opts.indexOf(right), answers: {}, res: null, phase: 'ask' });
+  Object.assign(gs, { q, opts, correct: opts.indexOf(right), answers: {}, res: null, phase: 'ask', gone: [] });
 }
 function resolve(gs, ctx) {
   const wrong = gs.ids.filter((id) => gs.answers[id] !== gs.correct);
@@ -66,6 +66,8 @@ export default {
       if (!gs.ids.includes(a.from) || a.from in gs.answers || !(a.v >= 0 && a.v < 4)) return;
       gs.answers[a.from] = a.v;
       if (gs.ids.filter((id) => ctx.online(id)).every((id) => id in gs.answers)) resolve(gs, ctx);
+    } else if (a.type === 'fifty' && ctx.isHost(a.from) && gs.phase === 'ask' && !gs.gone.length) {
+      gs.gone = shuffle([0, 1, 2, 3].filter((i) => i !== gs.correct)).slice(0, 2);
     } else if (a.type === 'reveal' && ctx.isHost(a.from) && gs.phase === 'ask') resolve(gs, ctx);
     else if (a.type === 'next' && ctx.isHost(a.from) && gs.phase === 'result') {
       if (gs.round >= gs.rounds) gs.phase = 'end';
@@ -87,7 +89,7 @@ export default {
     }
     const n = Object.keys(gs.answers).length;
     const inGame = gs.ids.includes(ui.me);
-    const body = !inGame ? '<p class="muted">Du schaust nur zu.</p>' : ui.me in gs.answers ? '<p class="muted">✔ Antwort gespeichert …</p>' : `<div class="answers">${gs.opts.map((o, i) => `<button class="btn" data-act="answer" data-p='{"v":${i}}'><b>${L[i]}</b> ${esc(o)}</button>`).join('')}</div>`;
-    return `<div class="card-stage">${head}${body}<p class="muted">${n}/${gs.ids.length} haben geantwortet</p>${ui.isHost && n ? '<button class="btn" data-act="reveal">Jetzt auflösen</button>' : ''}</div>`;
+    const body = !inGame ? '<p class="muted">Du schaust nur zu.</p>' : ui.me in gs.answers ? '<p class="muted">✔ Antwort gespeichert …</p>' : `<div class="answers">${gs.opts.map((o, i) => `<button class="btn" data-act="answer" data-p='{"v":${i}}' ${gs.gone?.includes(i) ? 'disabled style="opacity:.25"' : ''}><b>${L[i]}</b> ${esc(o)}</button>`).join('')}</div>`;
+    return `<div class="card-stage">${head}${body}<p class="muted">${n}/${gs.ids.length} haben geantwortet</p>${ui.isHost ? `<div class="row2">${gs.gone?.length ? '' : '<button class="btn" data-act="fifty">💡 50:50 Hinweis</button>'}${n ? '<button class="btn" data-act="reveal">Jetzt auflösen</button>' : ''}</div>` : ''}</div>`;
   },
 };

@@ -24,7 +24,9 @@ export class Room {
     this.mix = null; // {queue:[ids], i}
     this.seq = 0;
     this._subs = new Set();
-    this._timers = new Set();
+    this._timers = new Map(); // Timer-Handle -> {at, name, data}
+    this.paused = false;
+    this._frozen = [];
     this._t = timers;
     this.now = now;
   }
@@ -114,6 +116,7 @@ export class Room {
     const chk = this.canStart(id, full);
     if (!chk.ok) return chk;
     this._clearTimers();
+    this.paused = false;
     this.gameId = id;
     this.run++;
     this.opts = full;
@@ -154,14 +157,34 @@ export class Room {
   }
   stopGame() {
     this.mix = null;
+    this.paused = false;
     this._clearTimers();
     this.gameId = null;
     this.gs = null;
     this.gp = [];
     this.emit();
   }
+  /** Pause: Aktionen werden ignoriert, laufende Timer halten an und laufen mit der Restzeit weiter. */
+  pause() {
+    if (!this.gameId || this.paused) return;
+    this.paused = true;
+    const t = this.now();
+    this._frozen = [...this._timers.values()].map((x) => ({ ...x, left: Math.max(0, x.at - t) }));
+    for (const h of this._timers.keys()) this._t.clear(h);
+    this._timers.clear();
+    this.emit();
+  }
+  resume() {
+    if (!this.paused) return;
+    this.paused = false;
+    const list = this._frozen;
+    this._frozen = [];
+    const ctx = this._ctx();
+    for (const x of list) ctx.after(x.left, x.name, x.data);
+    this.emit();
+  }
   dispatch(from, action) {
-    if (!this.gameId || !action || typeof action !== 'object') return;
+    if (!this.gameId || this.paused || !action || typeof action !== 'object') return;
     if (!this.players.some((p) => p.id === from)) return;
     this._act({ ...action, from });
   }
@@ -176,8 +199,9 @@ export class Room {
     this.emit();
   }
   _clearTimers() {
-    for (const t of this._timers) this._t.clear(t);
+    for (const t of this._timers.keys()) this._t.clear(t);
     this._timers.clear();
+    this._frozen = [];
   }
   _ctx() {
     const room = this;
@@ -202,10 +226,10 @@ export class Room {
         const run = room.run;
         const t = room._t.set(() => {
           room._timers.delete(t);
-          if (room.run !== run || !room.gameId) return; // veraltet (anderes Spiel)
+          if (room.run !== run || !room.gameId || room.paused) return; // veraltet (anderes Spiel)
           room._act({ type: 'timer', name, from: null, ...data });
         }, ms);
-        room._timers.add(t);
+        room._timers.set(t, { at: room.now() + ms, name, data });
       },
     };
   }
@@ -218,7 +242,7 @@ export class Room {
       JSON.stringify({
         seq: this.seq, code: this.code, hostId: this.hostId, settings: this.settings,
         players: this.players, sips: this.sips, gameId: this.gameId, run: this.run,
-        opts: this.opts, gp: this.gp, mix: this.mix ? { i: this.mix.i, n: this.mix.queue.length } : null, gs,
+        opts: this.opts, gp: this.gp, paused: this.paused, mix: this.mix ? { i: this.mix.i, n: this.mix.queue.length } : null, gs,
       })
     );
   }
