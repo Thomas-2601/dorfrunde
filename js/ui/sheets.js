@@ -141,3 +141,14 @@ export function playSnd(k) {
   else if (k === 'clap') for (let i = 0; i < 14; i++) setTimeout(() => tone(1800 + Math.random() * 1500, 40, 'sawtooth'), i * 70 + Math.random() * 40);
   else if (k === 'drum') [0, 1, 2].forEach((i) => setTimeout(() => tone(110 - i * 15, 160, 'triangle'), i * 160));
 }
+
+const REPO_ISSUES = 'https://github.com/Thomas-2601/dorfrunde/issues/new';
+export function feedbackSheet() {
+  const game = S.snap?.gameId ? S.snap.gameId : '';
+  sheet(`<h2>💬 Feedback & Wünsche</h2><p class="muted">Was war gut, was nervt, welches Spiel fehlt? Kurz reicht!</p>
+    <div class="chips" data-fbtype><button class="chip on" data-do="fbType" data-arg="💡 Wunsch">💡 Wunsch</button><button class="chip" data-do="fbType" data-arg="🐞 Fehler">🐞 Fehler</button><button class="chip" data-do="fbType" data-arg="👍 Lob">👍 Lob</button></div>
+    <textarea class="txt" id="f-fb" rows="4" placeholder="z. B. „Ampel ist zu schnell vorbei“ oder „Bitte Spiel XY“"></textarea>
+    <button class="btn big" data-do="fbSend" data-arg="${esc(game)}">📤 Abschicken (teilen / kopieren)</button>
+    <a class="btn alt" target="_blank" rel="noopener" href="${REPO_ISSUES}">🐙 Oder auf GitHub eintragen</a>
+    <button class="btn alt" data-do="close">Schließen</button>`);
+}

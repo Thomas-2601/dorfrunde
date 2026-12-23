@@ -36,7 +36,7 @@ export function homeHtml() {
       ${S.installEvt ? `<button class="btn" data-do="install">⬇️ App installieren</button>` : ''}
     </div>
     <div class="games-preview">${GAMES.map((g) => `<span>${g.emoji} ${esc(g.name)}</span>`).join('')}</div>
-    <p class="fine">Ab 18. Trinkt verantwortungsvoll, fahrt nicht selbst und lasst jeden aussteigen, der nicht mehr will.<br>Tipp: Auf dem iPhone über „Teilen → Zum Home-Bildschirm“ installieren.</p>
+    <p class="fine">Ab 18. Trinkt verantwortungsvoll, fahrt nicht selbst und lasst jeden aussteigen, der nicht mehr will.<br><button class="linkbtn" data-do="feedbackSheet">💬 Feedback & Wünsche</button><br>Tipp: Auf dem iPhone über „Teilen → Zum Home-Bildschirm“ installieren.</p>
   </div>`;
 }
 
@@ -74,7 +74,7 @@ export function lobbyHtml() {
       }).join('')}</div>
       <h3 class="h-games">Demnächst</h3><div class="ideas">${IDEAS.map((i) => `<div class="idea"><span>${i.emoji}</span><div><b>${esc(i.name)}</b><small>${esc(i.text)}</small></div></div>`).join('')}</div>`;
   }
-  return `${top}<div class="lobby">${body}<p class="fine">Ab 18 · Trinkt verantwortungsvoll · Niemand muss mittrinken – „Punkte“ gehen auch.</p></div>`;
+  return `${top}<div class="lobby">${body}<p class="fine"><button class="linkbtn" data-do="feedbackSheet">💬 Feedback & Wünsche</button><br>Ab 18 · Trinkt verantwortungsvoll · Niemand muss mittrinken – „Punkte“ gehen auch.</p></div>`;
 }
 
 function makeUi(snap) {

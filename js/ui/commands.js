@@ -10,7 +10,7 @@ import { fanfare } from '../sound.js';
 import { applyCustom } from '../games/content.js';
 import { render } from './render.js';
 import { startHost, doJoin, leave } from './session.js';
-import { nameField, rulesSheet, gameSheet, scoresSheet, inviteSheet, joinSheet, wheelSheet, spotifySheet, customSheet, teamSheet, teamDraw, boardSheet, playSnd } from './sheets.js';
+import { nameField, rulesSheet, gameSheet, scoresSheet, inviteSheet, joinSheet, wheelSheet, spotifySheet, feedbackSheet, customSheet, teamSheet, teamDraw, boardSheet, playSnd } from './sheets.js';
 
 export const CMD = {
   close: closeSheet,
@@ -29,6 +29,15 @@ export const CMD = {
   filter(k) { S.filter = k; render(); },
   spotifySheet,
   customSheet,
+  feedbackSheet,
+  fbType(t) { S.fbType = t; document.querySelectorAll('#sheet [data-fbtype] .chip').forEach((c) => c.classList.toggle('on', c.dataset.arg === t)); },
+  async fbSend(game) {
+    const txt = $('#f-fb')?.value.trim();
+    if (!txt) return toast('Bitte kurz etwas eintippen.');
+    const msg = `Dorfrunde-Feedback ${S.fbType || '💡 Wunsch'}${game ? ' (Spiel: ' + game + ')' : ''}:\n${txt}`;
+    if (navigator.share) { try { await navigator.share({ title: 'Dorfrunde-Feedback', text: msg }); closeSheet(); return; } catch { return; } }
+    try { await navigator.clipboard.writeText(msg); toast('Kopiert – schick es dem Entwickler 👍'); } catch { toast('Kopieren nicht möglich'); }
+  },
   teamSheet,
   teamDraw,
   boardSheet,

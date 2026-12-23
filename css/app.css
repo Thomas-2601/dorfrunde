@@ -252,3 +252,5 @@ textarea.txt:focus{outline:none;border-color:var(--acc)}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 .tagline{display:inline-block;margin-top:6px;color:var(--acc)}
 .board{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}.board .btn{font-size:1.8rem;padding:14px 4px}
+.linkbtn{background:none;border:0;color:var(--acc);font:inherit;text-decoration:underline;padding:6px;cursor:pointer}
+a.btn{display:block;text-align:center;text-decoration:none}
