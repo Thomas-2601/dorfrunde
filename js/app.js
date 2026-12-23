@@ -72,4 +72,5 @@ if (!LS.get('age18')) {
   sheet(`<h2>🔞 Ab 18</h2><p class="muted">Dorfrunde ist ein Trinkspiel für Erwachsene. Trink nur, wenn du magst, nie zu viel, und steig nicht ins Auto. Du kannst jederzeit auf „Punkte“ umstellen.</p><button class="btn big" data-do="age">Bin 18 und verstanden</button>`);
   CMD.age = () => { LS.set('age18', 1); closeSheet(); if (m) joinSheet(m[1].toUpperCase()); };
 }
+if (/#admin/.test(location.hash) && LS.get('age18')) CMD.adminSheet();
 window.__dr = { S, CMD }; // zum Debuggen

@@ -4,6 +4,7 @@ import { GAMES, getGame } from '../games/index.js';
 import { $, esc, unitText } from '../util.js';
 import { sp } from '../spotify.js';
 import { S, LS, sheet, toast } from './state.js';
+import { configured as fbConfigured, adminIn, adminList } from '../feedback.js';
 import { CUSTOM_LABELS } from '../games/content.js';
 import { sadTrombone, fanfare, pop, tone } from '../sound.js';
 import { openNet } from './session.js';
@@ -151,4 +152,13 @@ export function feedbackSheet() {
     <button class="btn big" data-do="fbSend" data-arg="${esc(game)}">📤 Abschicken (teilen / kopieren)</button>
     <a class="btn alt" target="_blank" rel="noopener" href="${REPO_ISSUES}">🐙 Oder auf GitHub eintragen</a>
     <button class="btn alt" data-do="close">Schließen</button>`);
+}
+
+export async function adminSheet() {
+  if (!fbConfigured()) return sheet('<h2>🔒 Admin</h2><p class="muted">Noch nicht eingerichtet (siehe docs/ADMIN-SETUP.md).</p><button class="btn alt" data-do="close">Schließen</button>');
+  if (!adminIn()) return sheet('<h2>🔒 Admin</h2><input class="txt" id="f-am" type="email" placeholder="E-Mail" autocomplete="username"><input class="txt" id="f-ap" type="password" placeholder="Passwort" autocomplete="current-password"><button class="btn big" data-do="adminGo">Anmelden</button><button class="btn alt" data-do="close">Schließen</button>');
+  let rows = [];
+  try { rows = await adminList(); } catch (e) { return sheet(`<h2>🔒 Admin</h2><p class="muted">${esc(e.message)}</p><button class="btn alt" data-do="adminBye">Abmelden</button>`); }
+  const items = rows.map((r) => `<div class="rulebox ${r.done ? 'fbdone' : ''}"><b>${esc(r.kind)}${r.game ? ' · ' + esc(r.game) : ''}</b> <small class="muted">${new Date(r.created_at).toLocaleString('de-DE')}</small><div class="jk">${esc(r.body)}</div><div class="chips"><button class="chip" data-do="adminTick" data-arg="${r.id},${r.done ? 0 : 1}">${r.done ? '↩︎ offen' : '✔ erledigt'}</button><button class="chip" data-do="adminDel" data-arg="${r.id}">🗑</button></div></div>`).join('');
+  sheet(`<h2>🔒 Feedback (${rows.filter((r) => !r.done).length} offen)</h2>${items || '<p class="muted">Noch nichts da.</p>'}<button class="btn alt" data-do="adminBye">Abmelden & schließen</button>`);
 }

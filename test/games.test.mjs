@@ -705,3 +705,13 @@ test('Sprach-Salat und eigene Inhalte', async () => {
   applyCustom({});
   assert.equal(NOCH_NIE.length, n);
 });
+
+test('Feedback: sendet an die Datenbank und bremst Spam', async () => {
+  const store = {}; globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } };
+  const calls = []; globalThis.fetch = async (u, o) => { calls.push([u, o]); return { ok: true, json: async () => ({}) }; };
+  const { sendFeedback } = await import('../js/feedback.js');
+  await sendFeedback({ type: '💡 Wunsch', game: 'ampel', text: 'x'.repeat(2000) });
+  assert.match(calls[0][0], /\/rest\/v1\/feedback$/);
+  assert.equal(JSON.parse(calls[0][1].body).body.length, 1000);
+  await assert.rejects(() => sendFeedback({ type: 'a', text: 'b' }), /warten/);
+});

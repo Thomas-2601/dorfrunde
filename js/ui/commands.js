@@ -7,10 +7,11 @@ import { micOn, micOff, measurePeak } from '../mic.js';
 import { sendAction } from './session.js';
 import { S, LS, sheet, closeSheet, toast, confetti } from './state.js';
 import { fanfare } from '../sound.js';
+import { configured as fbConfigured, sendFeedback, adminLogin, adminOut, adminList, adminDone, adminDelete, adminIn } from '../feedback.js';
 import { applyCustom } from '../games/content.js';
 import { render } from './render.js';
 import { startHost, doJoin, leave } from './session.js';
-import { nameField, rulesSheet, gameSheet, scoresSheet, inviteSheet, joinSheet, wheelSheet, spotifySheet, feedbackSheet, customSheet, teamSheet, teamDraw, boardSheet, playSnd } from './sheets.js';
+import { nameField, rulesSheet, gameSheet, scoresSheet, inviteSheet, joinSheet, wheelSheet, spotifySheet, feedbackSheet, adminSheet, customSheet, teamSheet, teamDraw, boardSheet, playSnd } from './sheets.js';
 
 export const CMD = {
   close: closeSheet,
@@ -35,9 +36,20 @@ export const CMD = {
     const txt = $('#f-fb')?.value.trim();
     if (!txt) return toast('Bitte kurz etwas eintippen.');
     const msg = `Dorfrunde-Feedback ${S.fbType || '💡 Wunsch'}${game ? ' (Spiel: ' + game + ')' : ''}:\n${txt}`;
+    if (fbConfigured()) {
+      try { await sendFeedback({ type: S.fbType || '💡 Wunsch', game, text: txt }); closeSheet(); toast('Danke für dein Feedback! 🙌'); } catch (e) { toast(e.message); }
+      return;
+    }
     if (navigator.share) { try { await navigator.share({ title: 'Dorfrunde-Feedback', text: msg }); closeSheet(); return; } catch { return; } }
     try { await navigator.clipboard.writeText(msg); toast('Kopiert – schick es dem Entwickler 👍'); } catch { toast('Kopieren nicht möglich'); }
   },
+  adminSheet,
+  async adminGo() {
+    try { await adminLogin($('#f-am').value.trim(), $('#f-ap').value); await adminSheet(); } catch (e) { toast(e.message); }
+  },
+  async adminTick(a) { const [id, d] = String(a).split(','); await adminDone(id, d === '1'); adminSheet(); },
+  async adminDel(id) { await adminDelete(id); adminSheet(); },
+  adminBye() { adminOut(); closeSheet(); },
   teamSheet,
   teamDraw,
   boardSheet,
