@@ -286,3 +286,5 @@ input.txt{width:100%;padding:14px;border-radius:14px;border:2px solid var(--line
 .toolrow{grid-template-columns:repeat(3,1fr)}
 .g-partyrad .bigcard{min-height:0;padding:16px 14px;text-align:center}.g-partyrad .bigcard h2{margin:0;font-size:1.3rem}
 .gtitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.sipboard{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:12px}.sipboard .pchip{padding:4px 10px;font-size:.8rem}.recap{margin-bottom:6px}
+.pyr{display:flex;flex-direction:column;align-items:center;gap:4px;margin:8px 0}.pyrow{display:flex;gap:4px;justify-content:center}.pyr .pcard.small{width:46px;height:64px;font-size:.9rem}.figname{font-weight:800}

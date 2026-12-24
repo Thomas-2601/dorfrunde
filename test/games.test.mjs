@@ -769,3 +769,69 @@ test('Jede UI-Datei importiert die state.js-Helfer, die sie benutzt (fing den Er
     }
   }
 });
+
+test('Kartenpyramide, Wer bin ich, Reim-Duell, Paranoia', () => {
+  let { room } = mk(3);
+  room.startGame('pyramide');
+  const [a, b, c] = room.players.map((p) => p.id);
+  assert.deepEqual(room.pendingIds(), [room.gs.ids[0]]);
+  const snap = room.snapshot(b); // fremde Hand ist verborgen
+  assert.deepEqual(snap.gs.hands, room.gs.peek === b ? snap.gs.hands : {});
+  for (let i = 0; i < 3; i++) room.dispatch(room.gs.peek, { type: 'seen' });
+  assert.equal(room.gs.phase, 'play');
+  for (let i = 0; i < 15; i++) room.dispatch(room.hostId, { type: 'flip' });
+  assert.equal(room.gs.phase, 'end');
+  assert.equal(Object.keys(room.snapshot(a).gs.hands).length, 3);
+
+  ({ room } = mk(3));
+  room.startGame('werbinich');
+  const ids = room.gs.ids, cur = ids[0];
+  assert.equal(room.snapshot(cur).gs.figs[cur], '???');
+  assert.notEqual(room.snapshot(ids[1]).gs.figs[cur], '???');
+  room.dispatch(cur, { type: 'right' }); // eigener Erraten-Klick zählt nicht
+  assert.equal(room.gs.solved.length, 0);
+  room.dispatch(ids[1], { type: 'right' });
+  assert.deepEqual(room.gs.solved, [cur]);
+  assert.equal(room.gs.ids[room.gs.cur], ids[1]);
+  room.dispatch(ids[0], { type: 'wrong' });
+  assert.equal(room.sips[ids[1]], 1);
+
+  ({ room } = mk(3));
+  room.startGame('reimduell', { rounds: 1 });
+  const who = room.gs.ids[room.gs.turn];
+  room.dispatch(room.hostId, { type: 'ok' });
+  room.dispatch(room.hostId, { type: 'fail' });
+  assert.equal(room.gs.phase, 'result');
+  assert.equal(room.gs.res.count, 1);
+  assert.notEqual(room.gs.res.loser, who);
+
+  ({ room } = mk(3));
+  room.startGame('paranoia', { rounds: 1 });
+  const cur2 = room.gs.ids[0], t = room.gs.ids[1];
+  assert.equal(room.snapshot(t).gs.q, null); // Frage nur für den Fragenden
+  assert.ok(room.snapshot(cur2).gs.q);
+  room.dispatch(cur2, { type: 'choose', pid: cur2 }); // sich selbst wählen geht nicht
+  assert.equal(room.gs.phase, 'ask');
+  room.dispatch(cur2, { type: 'choose', pid: t });
+  assert.equal(room.sips[t], 1);
+});
+
+test('Party-Modus: Siegerehrung-Daten und eigene Ereignisse', async () => {
+  const { applyCustom, CUSTOM_EVENTS } = await import('../js/games/content.js');
+  applyCustom({ event: ['{p} imitiert den Bürgermeister!'] });
+  assert.equal(CUSTOM_EVENTS.length, 1);
+  const { room } = mk(3);
+  room.startParty(4);
+  room.gs.leave = false;
+  room.dispatch(room.hostId, { type: 'spin' }); room._act({ type: 'timer', name: 'land', from: null });
+  room.gs.outcome = { kind: 'game', p: room.hostId };
+  room.gs.nextGame = 'ampel'; room.gs.leave = true;
+  room._afterWheel();
+  assert.equal(room.gameId, 'ampel');
+  room.sips[room.players[1].id] = (room.sips[room.players[1].id] || 0) + 3;
+  room.partyNext();
+  assert.equal(room.gameId, 'partyrad');
+  assert.equal(room.gs.recap.game, 'ampel');
+  assert.equal(room.gs.recap.d[room.players[1].id], 3);
+  applyCustom({});
+});

@@ -166,7 +166,12 @@ export class Room {
     const cands = GAMES.filter((g) => !g.hidden && g.mixable !== false && !recent.includes(g.id) && this.canStart(g.id).ok);
     const nextGame = cands.length ? pick(cands).id : null;
     if (nextGame) P.hist.push(nextGame);
-    return this.startGame('partyrad', { nextGame, step: P.i, steps: P.n });
+    let recap = null;
+    if (P.mark) {
+      recap = { game: P.markGame, d: Object.fromEntries(this.players.map((p) => [p.id, (this.sips[p.id] || 0) - (P.mark[p.id] || 0)])) };
+      P.mark = null;
+    }
+    return this.startGame('partyrad', { nextGame, step: P.i, steps: P.n, recap });
   }
   _afterWheel() {
     const gs = this.gs;
@@ -176,6 +181,7 @@ export class Room {
       const opts = Object.fromEntries((g.settings || []).filter((x) => x.key === 'rounds').map((x) => [x.key, x.options[0].v]));
       const r = this.startGame(gs.nextGame, opts);
       if (!r.ok) this.partyNext();
+      else { this.party.mark = { ...this.sips }; this.party.markGame = gs.nextGame; }
     } else this.partyNext();
   }
   /** Spieler, deren geheime Eingabe gerade gebraucht wird (für Ein-Handy-Weitergabe) */

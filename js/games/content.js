@@ -130,9 +130,12 @@ export const KATEGORIEN = [
 ];
 
 // Eigene Inhalte (vom Host eingetragen, z. B. Dorf-Insider). Kommen doppelt in den Stapel, damit sie oft drankommen.
+export const CUSTOM_EVENTS = [];
 const CUSTOM_KEYS = { noch: NOCH_NIE, eher: WUERDE_EHER, wahr: WAHRHEIT, pflicht: PFLICHT };
-export const CUSTOM_LABELS = { noch: 'Ich hab noch nie … (z. B. „auf dem Dach der Kirche gewesen.“)', eher: 'Wer würde eher …? (z. B. „den Schützenkönig-Titel klauen?“)', wahr: 'Wahrheit-Fragen', pflicht: 'Pflicht-Aufgaben' };
+export const CUSTOM_LABELS = { noch: 'Ich hab noch nie … (z. B. „auf dem Dach der Kirche gewesen.“)', eher: 'Wer würde eher …? (z. B. „den Schützenkönig-Titel klauen?“)', wahr: 'Wahrheit-Fragen', pflicht: 'Pflicht-Aufgaben', event: 'Party-Ereignisse fürs Rad (z. B. „{p} imitiert den Bürgermeister!“ – {p} wird durch einen Spielernamen ersetzt)' };
 export function applyCustom(c = {}) {
+  CUSTOM_EVENTS.length = 0;
+  for (const line of c.event || []) { const t = String(line).trim().slice(0, 160); if (t) CUSTOM_EVENTS.push(t); }
   for (const [k, arr] of Object.entries(CUSTOM_KEYS)) {
     for (let i = arr.length - 1; i >= 0; i--) if (arr[i][2]) arr.splice(i, 1);
     for (const line of c[k] || []) { const t = String(line).trim().slice(0, 160); if (t) { arr.push([1, t, true]); arr.push([1, t, true]); } }
