@@ -715,3 +715,57 @@ test('Feedback: sendet an die Datenbank und bremst Spam', async () => {
   assert.equal(JSON.parse(calls[0][1].body).body.length, 1000);
   await assert.rejects(() => sendFeedback({ type: 'a', text: 'b' }), /warten/);
 });
+
+test('Party-Modus: Rad -> Spiel/Ereignis -> Rad bis zum Ende, Farben', () => {
+  const { room } = mk(4);
+  assert.equal(new Set(room.players.map((p) => p.color)).size, 4);
+  room.startParty(3);
+  for (let i = 1; i <= 3; i++) {
+    assert.equal(room.gameId, 'partyrad');
+    assert.equal(room.party.i, i);
+    room.dispatch(room.hostId, { type: 'spin' });
+    assert.equal(room.gs.phase, 'spin');
+    room.dispatch(room.hostId, { type: 'timer' }); // ignoriert: kein Host-Timer-Missbrauch nötig
+    room._act({ type: 'timer', name: 'land', from: null });
+    assert.equal(room.gs.phase, 'result');
+    if (room.gs.outcome.kind === 'duel') room.dispatch(room.hostId, { type: 'loser', pid: room.gs.outcome.p });
+    room.dispatch(room.hostId, { type: 'go' });
+    if (room.gameId !== 'partyrad' && room.party) room.partyNext(); // Spiel "zu Ende" -> zurück zum Rad
+  }
+  assert.equal(room.party, null);
+  assert.equal(room.partyEnded, true);
+  assert.equal(room.gameId, null);
+});
+
+test('Traktor-Rennen und Pferderennen', () => {
+  let { room } = mk(3);
+  room.startGame('rennen', { rounds: 1 });
+  const [a, b, c] = room.players.map((p) => p.id);
+  room.dispatch(a, { type: 'start' });
+  room._act({ type: 'timer', name: 'go', from: null });
+  assert.equal(room.gs.phase, 'race');
+  for (let i = 0; i < 40; i++) { room.dispatch(a, { type: 'tap', pid: a }); room.dispatch(b, { type: 'tap', pid: b }); if (i < 30) room.dispatch(a, { type: 'tap', pid: c }); }
+  assert.equal(room.gs.phase, 'result');
+  assert.equal(room.gs.order[0], a);
+  ({ room } = mk(2));
+  room.startGame('pferde', { rounds: 1 });
+  const [h, p] = room.players.map((x) => x.id);
+  room.dispatch(h, { type: 'run' }); assert.equal(room.gs.phase, 'bet'); // ohne Wetten kein Start
+  room.dispatch(h, { type: 'bet', pid: h, h: 0 }); room.dispatch(p, { type: 'bet', pid: p, h: 1 });
+  room.dispatch(h, { type: 'run' });
+  for (let i = 0; i < 40 && room.gs.phase === 'run'; i++) room._act({ type: 'timer', name: 'step', from: null });
+  assert.equal(room.gs.phase, 'result');
+});
+
+test('Jede UI-Datei importiert die state.js-Helfer, die sie benutzt (fing den Erststart-Fehler)', async () => {
+  const fs = await import('node:fs');
+  const files = ['app.js', ...['commands', 'render', 'views', 'sheets', 'session'].map((f) => 'ui/' + f + '.js')];
+  for (const f of files) {
+    const src = fs.readFileSync(new URL('../js/' + f, import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, '');
+    const imp = (src.match(/import \{([^}]*)\} from '\.{1,2}\/(?:ui\/)?state\.js'/) || [])[1] || '';
+    for (const fn of ['sheet', 'closeSheet', 'toast', 'confetti']) {
+      const uses = new RegExp(`(?<![\\w.$])${fn}\\(`).test(src.replace(new RegExp(`function ${fn}\\(`, 'g'), ''));
+      if (uses && f !== 'ui/state.js') assert.ok(new RegExp(`\\b${fn}\\b`).test(imp) || new RegExp(`function ${fn}\\b`).test(src), `${f} nutzt ${fn}() ohne Import`);
+    }
+  }
+});

@@ -6,6 +6,7 @@ import { esc, makeCode } from '../util.js';
 import { sp } from '../spotify.js';
 import { S, LS, toast, sheet, closeSheet, confetti } from './state.js';
 import { sadTrombone, fanfare } from '../sound.js';
+import { scoresSheet } from './sheets.js';
 import { applyCustom } from '../games/content.js';
 import { render } from './render.js';
 import { joinSheet } from './sheets.js';
@@ -42,9 +43,14 @@ export function funStuff() {
   // Konfetti + Fanfare, wenn ein Spiel zu Ende ist
   if (r.gameId && r.gs?.phase === 'end' && S.endRun !== r.run) { S.endRun = r.run; confetti(); fanfare(); navigator.vibrate?.([60, 40, 120]); }
 }
+function partyEndCheck() {
+  const r = S.room;
+  if (r.partyEnded && !S.pEnd) { S.pEnd = true; confetti(); fanfare(); scoresSheet(); } else if (!r.partyEnded) S.pEnd = false;
+}
 function onRoom() {
   runFx();
   funStuff();
+  partyEndCheck();
   S.snap = S.room.snapshot(S.me);
   S.net?.broadcast((pid) => S.room.snapshot(pid));
   LS.set('host', S.room.toSave());

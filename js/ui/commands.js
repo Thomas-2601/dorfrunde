@@ -11,7 +11,7 @@ import { configured as fbConfigured, sendFeedback, adminLogin, adminOut, adminLi
 import { applyCustom } from '../games/content.js';
 import { render } from './render.js';
 import { startHost, doJoin, leave } from './session.js';
-import { nameField, rulesSheet, gameSheet, scoresSheet, inviteSheet, joinSheet, wheelSheet, spotifySheet, feedbackSheet, adminSheet, customSheet, teamSheet, teamDraw, boardSheet, playSnd } from './sheets.js';
+import { nameField, rulesSheet, gameSheet, scoresSheet, inviteSheet, joinSheet, wheelSheet, spotifySheet, partySheet, guideSheet, feedbackSheet, adminSheet, customSheet, teamSheet, teamDraw, boardSheet, playSnd } from './sheets.js';
 
 export const CMD = {
   close: closeSheet,
@@ -29,6 +29,15 @@ export const CMD = {
   resume() { S.room.resume(); if (sp.ready() && S.room.gameId === 'songraten' && S.room.gs?.phase !== 'guess') sp.resume().catch(() => {}); },
   filter(k) { S.filter = k; render(); },
   spotifySheet,
+  partySheet,
+  guide: guideSheet,
+  partyStart() {
+    const n = Number(document.querySelector('#sheet [data-gset="party"] input:checked')?.value) || 12;
+    const r = S.room.startParty(n);
+    if (!r.ok) return toast(r.reason || 'Konnte den Party-Modus nicht starten');
+    closeSheet();
+  },
+  partyNext() { S.room.partyNext(); },
   customSheet,
   feedbackSheet,
   fbType(t) { S.fbType = t; document.querySelectorAll('#sheet [data-fbtype] .chip').forEach((c) => c.classList.toggle('on', c.dataset.arg === t)); },

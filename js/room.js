@@ -8,6 +8,7 @@ export const DEFAULT_SETTINGS = { unit: 'Schluck', level: 2, intensity: 1 };
 export const scaleN = (n, k = 1) => (n <= 0 ? 0 : Math.max(1, Math.round(n * k)));
 export const INTENSITIES = [[0.5, '😇 Zahm'], [1, '🍺 Normal'], [2, '🔥 Hart'], [3, '☠️ Wahnsinn']];
 export const MAX_PLAYERS = 16;
+export const COLORS = ['#ef4444', '#3b82f6', '#22c55e', '#eab308', '#a855f7', '#f97316', '#06b6d4', '#ec4899', '#84cc16', '#14b8a6', '#f43f5e', '#6366f1', '#d97706', '#10b981', '#8b5cf6', '#64748b'];
 
 export class Room {
   constructor({ code = '', settings = {}, timers = { set: (f, ms) => setTimeout(f, ms), clear: (t) => clearTimeout(t) }, now = () => Date.now() } = {}) {
@@ -22,6 +23,8 @@ export class Room {
     this.gp = []; // Spieler-IDs, die beim Start des Spiels dabei waren
     this.run = 0;
     this.mix = null; // {queue:[ids], i}
+    this.party = null; // {n, i, hist:[ids]}
+    this.partyEnded = false;
     this.seq = 0;
     this._subs = new Set();
     this._timers = new Map(); // Timer-Handle -> {at, name, data}
@@ -49,12 +52,13 @@ export class Room {
   }
   addPlayer({ name, phone = true, host = false, id = uid() }) {
     if (this.players.length >= MAX_PLAYERS) return null;
-    const p = { id, name: this._uniqueName(name), phone, online: true, host };
+    const p = { id, name: this._uniqueName(name), phone, online: true, host, color: this._freeColor() };
     this.players.push(p);
     if (host) this.hostId = id;
     this.emit();
     return p;
   }
+  _freeColor() { return COLORS.find((c) => !this.players.some((p) => p.color === c)) || COLORS[this.players.length % COLORS.length]; }
   /** Handy-Spieler tritt bei oder verbindet sich neu (gleiche id). */
   joinPhone({ id, name }) {
     const ex = id && this.players.find((p) => p.id === id && p.phone && !p.host);
@@ -117,6 +121,7 @@ export class Room {
     if (!chk.ok) return chk;
     this._clearTimers();
     this.paused = false;
+    this.partyEnded = false;
     this.gameId = id;
     this.run++;
     this.opts = full;
@@ -127,11 +132,11 @@ export class Room {
   }
   /** Zufälliges startbares Spiel (optional nur aus ids) */
   randomGame(ids = null) {
-    const c = GAMES.filter((g) => (!ids || ids.includes(g.id)) && g.id !== this.gameId && this.canStart(g.id).ok);
+    const c = GAMES.filter((g) => !g.hidden &&  (!ids || ids.includes(g.id)) && g.id !== this.gameId && this.canStart(g.id).ok);
     return c.length ? pick(c).id : null;
   }
   startMix(count = 5) {
-    const c = shuffle(GAMES.filter((g) => g.mixable !== false && this.canStart(g.id).ok).map((g) => g.id)).slice(0, count);
+    const c = shuffle(GAMES.filter((g) => !g.hidden && g.mixable !== false && this.canStart(g.id).ok).map((g) => g.id)).slice(0, count);
     if (!c.length) return { ok: false, reason: 'Kein Spiel passt zur Spielerzahl' };
     this.mix = { queue: c, i: 0 };
     return this.nextMix();
@@ -145,6 +150,34 @@ export class Room {
     const r = this.startGame(id, opts);
     return r.ok ? r : this.nextMix(); // nicht startbar -> überspringen
   }
+  // ---- Party-Modus: Glücksrad -> Spiel oder Ereignis -> Glücksrad ... ----
+  startParty(n = 12) {
+    this.party = { n, i: 0, hist: [] };
+    this.partyEnded = false;
+    this.mix = null;
+    return this.partyNext();
+  }
+  partyNext() {
+    const P = this.party;
+    if (!P) return { ok: false };
+    if (P.i >= P.n) { this.party = null; this.partyEnded = true; this.stopGame(); return { ok: true, done: true }; }
+    P.i++;
+    const recent = P.hist.slice(-4);
+    const cands = GAMES.filter((g) => !g.hidden && g.mixable !== false && !recent.includes(g.id) && this.canStart(g.id).ok);
+    const nextGame = cands.length ? pick(cands).id : null;
+    if (nextGame) P.hist.push(nextGame);
+    return this.startGame('partyrad', { nextGame, step: P.i, steps: P.n });
+  }
+  _afterWheel() {
+    const gs = this.gs;
+    if (!this.party) return;
+    if (gs.outcome.kind === 'game' && gs.nextGame) {
+      const g = getGame(gs.nextGame);
+      const opts = Object.fromEntries((g.settings || []).filter((x) => x.key === 'rounds').map((x) => [x.key, x.options[0].v]));
+      const r = this.startGame(gs.nextGame, opts);
+      if (!r.ok) this.partyNext();
+    } else this.partyNext();
+  }
   /** Spieler, deren geheime Eingabe gerade gebraucht wird (für Ein-Handy-Weitergabe) */
   pendingIds() {
     const g = this.gameId && getGame(this.gameId);
@@ -157,6 +190,7 @@ export class Room {
   }
   stopGame() {
     this.mix = null;
+    if (!this.partyEnded) this.party = null;
     this.paused = false;
     this._clearTimers();
     this.gameId = null;
@@ -196,6 +230,7 @@ export class Room {
       console.error('Spiel-Fehler', e);
       return;
     }
+    if (this.gameId === 'partyrad' && this.gs?.leave) { this._afterWheel(); return; }
     this.emit();
   }
   _clearTimers() {
@@ -242,20 +277,20 @@ export class Room {
       JSON.stringify({
         seq: this.seq, code: this.code, hostId: this.hostId, settings: this.settings,
         players: this.players, sips: this.sips, gameId: this.gameId, run: this.run,
-        opts: this.opts, gp: this.gp, paused: this.paused, mix: this.mix ? { i: this.mix.i, n: this.mix.queue.length } : null, gs,
+        opts: this.opts, gp: this.gp, paused: this.paused, mix: this.mix ? { i: this.mix.i, n: this.mix.queue.length } : null, party: this.party ? { i: this.party.i, n: this.party.n } : null, partyEnded: this.partyEnded, gs,
       })
     );
   }
 
   // ---- Speichern/Wiederherstellen (Lobby-Daten, nicht das laufende Spiel) ----
   toSave() {
-    return { code: this.code, players: this.players.map(({ id, name, phone, host }) => ({ id, name, phone, host })), sips: this.sips, settings: this.settings };
+    return { code: this.code, players: this.players.map(({ id, name, phone, host, color }) => ({ id, name, phone, host, color })), sips: this.sips, settings: this.settings };
   }
   static restore(d, extra = {}) {
     const r = new Room({ code: d.code, settings: d.settings, ...extra });
     r.sips = d.sips || {};
     for (const p of d.players || []) {
-      r.players.push({ ...p, online: p.host || !p.phone });
+      r.players.push({ ...p, color: p.color || r._freeColor(), online: p.host || !p.phone });
       if (p.host) r.hostId = p.id;
     }
     return r;

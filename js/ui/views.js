@@ -35,7 +35,7 @@ export function homeHtml() {
       <button class="btn" data-do="spotifySheet">🎵 Spotify für Song-Raten</button>
       ${S.installEvt ? `<button class="btn" data-do="install">⬇️ App installieren</button>` : ''}
     </div>
-    <div class="games-preview">${GAMES.map((g) => `<span>${g.emoji} ${esc(g.name)}</span>`).join('')}</div>
+    <div class="games-preview">${GAMES.filter((g) => !g.hidden).map((g) => `<span>${g.emoji} ${esc(g.name)}</span>`).join('')}</div>
     <p class="fine">Ab 18. Trinkt verantwortungsvoll, fahrt nicht selbst und lasst jeden aussteigen, der nicht mehr will.<br><button class="linkbtn" data-do="feedbackSheet">💬 Feedback & Wünsche</button><br>Tipp: Auf dem iPhone über „Teilen → Zum Home-Bildschirm“ installieren.</p>
   </div>`;
 }
@@ -44,7 +44,7 @@ export function lobbyHtml() {
   const snap = S.snap;
   const host = S.role === 'host';
   const players = snap.players
-    .map((p) => `<span class="pchip ${p.online ? '' : 'off'}">${p.host ? '👑' : p.phone ? '📱' : '👤'} ${esc(p.name)}${p.id === S.me ? ' (du)' : ''}${host && !p.host ? `<button data-do="rm" data-arg="${p.id}" aria-label="entfernen">×</button>` : ''}</span>`)
+    .map((p) => `<span class="pchip ${p.online ? '' : 'off'}" style="border-color:${p.color || 'transparent'}"><i class="pdot" style="background:${p.color || '#888'}"></i>${p.host ? '👑' : p.phone ? '📱' : '👤'} ${esc(p.name)}${p.id === S.me ? ' (du)' : ''}${host && !p.host ? `<button data-do="rm" data-arg="${p.id}" aria-label="entfernen">×</button>` : ''}</span>`)
     .join('');
   const phones = snap.players.filter((p) => p.phone && !p.host && p.online).length;
   const seg = (items, cur, key) => items.map(([v, l]) => `<button class="${cur === v ? 'on' : ''}" data-do="set" data-arg='${attr({ [key]: v })}'>${l}</button>`).join('');
@@ -59,8 +59,8 @@ export function lobbyHtml() {
     const short = (l) => String(l).split(' ').slice(1).join(' ');
     const summary = `${st.unit === 'Punkt' ? 'Punkte' : 'Schlücke'} · ${short((LEVELS.find((l) => l[0] === st.level) || LEVELS[1])[1])} · ${short((INTENSITIES.find((l) => l[0] === (st.intensity || 1)) || INTENSITIES[1])[1])}`;
     const f = S.filter || 'all';
-    const list = GAMES.filter((g) => f === 'all' || catOf(g.id) === f);
-    body += `<div class="toolrow"><button data-do="random">🎲<br>Zufall</button><button data-do="wheel">🎡<br>Glücksrad</button><button data-do="mixSheet">🎉<br>Spielemix</button><button data-do="book">📚<br>Regelbuch</button><button data-do="spotifySheet">🎵<br>Spotify</button><button data-do="customSheet">✏️<br>Eigenes</button><button data-do="teamSheet">👥<br>Teams</button><button data-do="boardSheet">🔊<br>Sounds</button></div>
+    const list = GAMES.filter((g) => !g.hidden && (f === 'all' || catOf(g.id) === f));
+    body += `<button class="partybtn" data-do="partySheet"><span>🎉</span><div><b>PARTY-MODUS</b><small>Rad dreht, Spiele & Überraschungen – du musst nur tippen</small></div></button><div class="toolrow"><button data-do="random">🎲<br>Zufall</button><button data-do="wheel">🎡<br>Glücksrad</button><button data-do="mixSheet">🎉<br>Spielemix</button><button data-do="book">📚<br>Regelbuch</button><button data-do="spotifySheet">🎵<br>Spotify</button><button data-do="customSheet">✏️<br>Eigenes</button><button data-do="teamSheet">👥<br>Teams</button><button data-do="boardSheet">🔊<br>Sounds</button><button data-do="guide">❓<br>So geht’s</button></div>
       <details class="panel settings" ${S.setOpen ? 'open' : ''}><summary><span>⚙️ Einstellungen</span><small>${summary}</small></summary>
         <div class="seg2"><span>Einheit</span><div class="seg">${seg([['Schluck', '🍺 Schlücke'], ['Punkt', '⭐ Punkte']], st.unit, 'unit')}</div></div>
         <div class="seg2"><span>Schärfe der Karten</span><div class="seg">${seg(LEVELS, st.level, 'level')}</div></div>
@@ -81,6 +81,8 @@ function makeUi(snap) {
   return {
     me: S.me, isHost: S.role === 'host', hostId: snap.hostId, ids: snap.gp, settings: snap.settings, opts: snap.opts, sips: snap.sips,
     name: (id) => snap.players.find((p) => p.id === id)?.name ?? '?',
+    color: (id) => snap.players.find((p) => p.id === id)?.color || '#888',
+    phoneOf: (id) => !!snap.players.find((p) => p.id === id)?.phone,
     u: (n) => unitText(scaleN(n, snap.settings.intensity || 1), snap.settings.unit),
     n: (n) => scaleN(n, snap.settings.intensity || 1),
     local: S.local,
@@ -111,7 +113,7 @@ export function gameHtml() {
   let view;
   if (hid && !S.hot) {
     const nm = esc(snap.players.find((p) => p.id === hid)?.name ?? '?');
-    view = `<div class="center-col cover"><div class="logo">📱</div><h2>Gib das Handy an</h2><div class="covername">${nm}</div><p class="muted">Nur ${nm} schaut jetzt auf den Bildschirm!</p><button class="btn big" data-do="unlock" data-arg="${hid}">Ich bin ${nm}</button></div>`;
+    view = `<div class="center-col cover"><div class="logo">📱</div><h2>Gib das Handy an</h2><div class="covername" style="color:${snap.players.find((p) => p.id === hid)?.color || 'inherit'}">${nm}</div><p class="muted">Nur ${nm} schaut jetzt auf den Bildschirm!</p><button class="btn big" data-do="unlock" data-arg="${hid}">Ich bin ${nm}</button></div>`;
   } else if (hid) {
     const own = S.room.snapshot(hid);
     const ui = makeUi(own);
@@ -119,10 +121,11 @@ export function gameHtml() {
     ui.isHost = false;
     view = g.view(own.gs, ui);
   } else view = g.view(snap.gs, makeUi(snap));
-  const mix = snap.mix;
-  return `<div class="topbar"><div class="gtitle">${g.emoji} ${esc(g.name)}${mix ? ` <small class="muted">${mix.i}/${mix.n}</small>` : ''}</div><div class="gbtns">
+  const mix = snap.mix, party = snap.party;
+  const partyBar = party && S.role === 'host' && g.id !== 'partyrad' && snap.gs?.phase === 'end' ? `<div class="partybar"><button class="btn big" data-do="partyNext">🎡 Weiter zum Party-Rad</button></div>` : '';
+  return `<div class="topbar"><div class="gtitle">${g.emoji} ${esc(g.name)}${mix ? ` <small class="muted">${mix.i}/${mix.n}</small>` : ''}${party && g.id !== 'partyrad' ? ` <small class="muted">🎉 ${party.i}/${party.n}</small>` : ''}</div><div class="gbtns">
     <button class="ibtn" data-do="rules" data-arg="${g.id}" aria-label="Regeln">📖</button><button class="ibtn" data-do="scores" aria-label="Stand">📊</button>
-    ${S.role === 'host' ? `<button class="ibtn" data-do="pause" aria-label="Pause">⏸</button>${mix ? `<button class="ibtn" data-do="mixNext" aria-label="Nächstes Spiel">⏭</button>` : ''}<button class="ibtn" data-do="stop" aria-label="Spiel beenden">⏹</button>` : ''}</div></div>${banner()}<div class="game g-${g.id}">${view}</div>${snap.paused ? pauseOverlay() : ''}`;
+    ${S.role === 'host' ? `<button class="ibtn" data-do="pause" aria-label="Pause">⏸</button>${mix ? `<button class="ibtn" data-do="mixNext" aria-label="Nächstes Spiel">⏭</button>` : ''}${party ? `<button class="ibtn" data-do="partyNext" aria-label="Weiter im Party-Modus">⏭</button>` : ''}<button class="ibtn" data-do="stop" aria-label="Spiel beenden">⏹</button>` : ''}</div></div>${banner()}<div class="game g-${g.id}">${view}</div>${partyBar}${snap.paused ? pauseOverlay() : ''}`;
 }
 
 function pauseOverlay() {

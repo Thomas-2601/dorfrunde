@@ -2,7 +2,7 @@
 import { $ } from './util.js';
 import { sp } from './spotify.js';
 import { tone, TONES } from './sound.js';
-import { S, LS, closeSheet, toast } from './ui/state.js';
+import { S, LS, sheet, closeSheet, toast } from './ui/state.js';
 import { render } from './ui/render.js';
 import { CMD } from './ui/commands.js';
 import { fireAct, keepAwake } from './ui/session.js';

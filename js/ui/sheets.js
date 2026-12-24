@@ -28,7 +28,7 @@ export function gameSheet(id) {
 export function scoresSheet() {
   const snap = S.snap;
   const sorted = [...snap.players].sort((a, b) => (snap.sips[b.id] || 0) - (snap.sips[a.id] || 0));
-  const rows = sorted.map((p, i) => `<li><span>${i === 0 && (snap.sips[p.id] || 0) > 0 ? '🏆' : ''} ${esc(p.name)}</span><span>${unitText(snap.sips[p.id] || 0, snap.settings.unit)}</span></li>`).join('');
+  const rows = sorted.map((p, i) => `<li><span><i class="pdot" style="background:${p.color || '#888'}"></i>${i === 0 && (snap.sips[p.id] || 0) > 0 ? '🏆' : ''} ${esc(p.name)}</span><span>${unitText(snap.sips[p.id] || 0, snap.settings.unit)}</span></li>`).join('');
   const v = (p) => snap.sips[p.id] || 0;
   const awards = [];
   if (sorted.length >= 2 && v(sorted[0]) > 0) {
@@ -82,7 +82,7 @@ export function wheelItems(mode) {
     const u = (n) => unitText(scaleN(n, S.snap.settings.intensity || 1), S.snap.settings.unit);
     return [`${u(1)} trinken`, `${u(2)} trinken`, `${u(3)} trinken`, `${u(2)} verteilen`, 'Alle trinken', 'Trinkpause 😇', 'Ex! (Becher leer)', 'Nachbarn trinken', 'Wahrheit-Frage', 'Pflicht-Aufgabe'].map((l) => ({ label: l }));
   }
-  return GAMES.filter((g) => S.room.canStart(g.id).ok).map((g) => ({ label: g.name, emoji: g.emoji, id: g.id }));
+  return GAMES.filter((g) => !g.hidden && S.room.canStart(g.id).ok).map((g) => ({ label: g.name, emoji: g.emoji, id: g.id }));
 }
 export function wheelSheet(mode = 'games') {
   const items = wheelItems(mode);
@@ -161,4 +161,23 @@ export async function adminSheet() {
   try { rows = await adminList(); } catch (e) { return sheet(`<h2>🔒 Admin</h2><p class="muted">${esc(e.message)}</p><button class="btn alt" data-do="adminBye">Abmelden</button>`); }
   const items = rows.map((r) => `<div class="rulebox ${r.done ? 'fbdone' : ''}"><b>${esc(r.kind)}${r.game ? ' · ' + esc(r.game) : ''}</b> <small class="muted">${new Date(r.created_at).toLocaleString('de-DE')}</small><div class="jk">${esc(r.body)}</div><div class="chips"><button class="chip" data-do="adminTick" data-arg="${r.id},${r.done ? 0 : 1}">${r.done ? '↩︎ offen' : '✔ erledigt'}</button><button class="chip" data-do="adminDel" data-arg="${r.id}">🗑</button></div></div>`).join('');
   sheet(`<h2>🔒 Feedback (${rows.filter((r) => !r.done).length} offen)</h2>${items || '<p class="muted">Noch nichts da.</p>'}<button class="btn alt" data-do="adminBye">Abmelden & schließen</button>`);
+}
+
+export function partySheet() {
+  const n = S.snap.players.length;
+  sheet(`<h2>🎉 Party-Modus</h2><p class="muted">Einmal starten, dann läuft der Abend von allein: Das <b>Glücksrad</b> entscheidet jede Runde – nächstes Spiel (immer kurz) oder ein Ereignis wie „X trinkt“, „Alle trinken“, Duell, Jackpot oder Wasser-Pause. Der Host tippt nur „Drehen“ und „Weiter“.</p>
+    <div class="seg gset" data-gset="party">${[[8, '8 Runden ≈ 30 Min'], [12, '12 Runden ≈ 45 Min'], [20, '20 Runden ≈ 1,5 Std']].map(([v, l]) => `<label><input type="radio" name="partyn" value="${v}" ${v === 12 ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div>
+    <p class="muted">${n} Spieler dabei · Härte und Schärfe stellst du in den Einstellungen ein. Pause ⏸ und Abbrechen ⏹ gehen jederzeit.</p>
+    <button class="btn big" data-do="partyStart">🎉 Party starten!</button><button class="btn alt" data-do="close">Abbrechen</button>`);
+}
+export function guideSheet() {
+  const step = (e, t, d) => `<div class="gstep"><span>${e}</span><div><b>${t}</b><small>${d}</small></div></div>`;
+  sheet(`<h2>❓ So funktioniert’s</h2>
+    ${step('1️⃣', 'Runde starten', 'Einer ist Host: „Neue Runde starten“ und Namen eingeben. Sein Handy steuert alles und sollte anbleiben.')}
+    ${step('2️⃣', 'Mitspieler holen', 'Mit Handy: „📲 Handys einladen“ → QR-Code scannen. Ohne Handy: „＋ Ohne Handy“ – dann wird das Host-Handy herumgereicht.')}
+    ${step('3️⃣', 'Spielen', '🎉 Party-Modus = alles automatisch mit Glücksrad. Oder ein einzelnes Spiel aus der Liste wählen. 🎲 Zufall, 🎡 Rad und 🎉 Mix gibt es auch.')}
+    ${step('4️⃣', 'Schlücke', 'Die App sagt, wer wie viel trinkt. In den Einstellungen: Zahm bis Wahnsinn, oder auf Punkte umstellen. Niemand muss trinken!')}
+    ${step('5️⃣', 'Hilfe unterwegs', '📖 zeigt die Regeln, 📊 den Stand, ⏸ pausiert alles, ⏹ beendet das Spiel. Jeder Spieler hat eine eigene Farbe.')}
+    ${step('💧', 'Gut zu wissen', 'Trinkt zwischendurch Wasser, fahrt nicht selbst, und wer aussteigen will, darf das jederzeit. Ab 18.')}
+    <button class="btn big" data-do="close">Los geht’s!</button>`);
 }

@@ -2,7 +2,7 @@
 
 Status: ✅ gebaut · 💡 Idee. **Typ**: 📱 jeder braucht ein Handy · 🖥️ ein Handy reicht.
 
-## Gebaut (39)
+## Gebaut (43)
 Ampel-Reaktion, Dorf-Mafia, Song-Raten, Zeit schätzen, Tipp-Rennen, Näher dran, Mehrheit gewinnt, Wahr oder Falsch, Quiz, Wer würde eher, Lügner, Mäxchen, Schnick-Schnack-Schnuck, Ich hab noch nie, Wahrheit oder Pflicht, Kategorien-Kette, Activity, Merk-Meister, Höher oder Tiefer, Busfahrer, Königsbecher, Prost-Roulette, Dorf-Bingo, Hausregeln. Alle laufen mit einem oder mehreren Handys.
 
 ## Ideen mit Handys (Multiplayer)
